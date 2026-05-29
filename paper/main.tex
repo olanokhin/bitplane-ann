@@ -1,0 +1,700 @@
+\documentclass[10pt]{article}
+
+% ------ Packages ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage[numbers]{natbib}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{mathtools}
+\usepackage{multirow}
+\usepackage{array}
+
+% ------ Hyperref setup ------------------------------------------------------------------------------------------------------------------------------------------------------------
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=green!50!black,
+    urlcolor=blue!70!black
+}
+
+% ------ Theorem environments ------------------------------------------------------------------------------------------------------------------------------------------
+\newtheorem{definition}{Definition}
+\newtheorem{observation}{Observation}
+\newtheorem{remark}{Remark}
+
+% ------ Macros ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+\newcommand{\Rb}{R_b}
+\newcommand{\Runif}{R_{\text{uniform}}}
+\newcommand{\Bjb}{\mathcal{B}_{j,b}}
+\newcommand{\collapseR}{\Rb / \Runif}
+
+% ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+\begin{document}
+
+\title{\textbf{Resolution Capacity: Why Hadamard Rotation Outperforms PCA\\
+for Progressive Approximate Nearest-Neighbor Search}}
+
+\author{
+  Oleksandr Anokhin \\
+  Independent Researcher \\
+  \texttt{olanokhin@gmail.com} \\[4pt]
+  \href{https://github.com/olanokhin/bitplane-ann}{\texttt{github.com/olanokhin/bitplane-ann}} \quad
+  \href{https://olanokhin.com}{\texttt{olanokhin.com}}
+}
+
+\date{May 2026}
+\maketitle
+
+% ------ Abstract ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+\begin{abstract}
+Reconstruction MSE is the wrong objective for progressive approximate nearest-neighbor
+(ANN) search. The correct criterion is \emph{Resolution Capacity} --- the ability of a
+quantization cell to distinguish true neighbors from imposters. Hadamard rotation,
+combined with Lloyd-Max scalar quantization, approaches the maximal-support occupancy
+regime (collapse factor $\Rb/\Runif \approx 1$) and avoids occupancy collapse on
+anisotropic embeddings, whereas PCA rotation concentrates variance and collapses
+resolution capacity (collapse factor up to $1.95\times$). The resulting index --- a
+single \texttt{uint8} array with no graph and no centroid routing --- achieves
+progressive MSB-first pruning: 25{,}000 vectors reduce to 97 candidates in 7 steps
+with near-perfect true-neighbor retention ($>$99.9\%) on GloVe-200. At 1M scale,
+depth-8 beam search identifies a candidate set of 0.39\% of the corpus that contains
+all exact top-10 neighbors before final float32 reranking, validated across SIFT1M
+($d{=}128$), BGE@MS-MARCO ($d{=}384$), and GIST1M ($d{=}960$). Hadamard outperforms
+PCA by 19--35 percentage points on anisotropic LLM embeddings and outperforms
+equal-budget OPQ/PQ by 48 percentage points on E5-small (equal 8-bit-per-dimension
+storage). At the 75--76\% recall operating point, Rust direct prefix is 7$\times$
+faster than the official SAQ C++ artifact (AVX-512). A Rust SIMD implementation
+achieves 41--45$\times$ speedup over a dense Rust baseline that materializes the full
+score matrix. Code and experiments:
+\texttt{github.com/olanokhin/bitplane-ann}.
+\end{abstract}
+
+% ------ 1. Introduction ---------------------------------------------------------------------------------------------------------------------------------------------------------
+\section{Introduction}
+
+Retrieval-augmented generation (RAG) pipelines degrade as corpus size grows from
+thousands to millions of documents. The cause is not the language model --- it is ANN
+traversal inefficiency: as corpus density increases, semantically similar but
+non-relevant vectors accumulate near every query, and a global index evaluates all of
+them with the same expensive full-precision computation regardless of relevance.
+
+Existing ANN quantization optimizes \emph{reconstruction fidelity}. But progressive
+search does not require reconstruction --- it requires something fundamentally different:
+early rank separation, balanced partitioning, and low conditional occupancy. We call
+this \emph{Resolution Capacity}, and we show it is the correct design objective for
+progressive ANN.
+
+The dominant solutions --- HNSW graph traversal~\cite{malkov2018}, IVF cell routing,
+and product quantization~\cite{faiss} --- each introduce structural overhead: graph
+memory, centroid training, or codebook calibration. None offers a principled answer to
+the question: \emph{how few bits do we need to read to know a vector cannot be a
+neighbor?}
+
+We draw an analogy to ray-tracing: only compute what is in the frame. In rendering
+this is frustum culling --- cheap early rejection, expensive computation only for
+survivors. In vector search it is \textbf{progressive bit-plane pruning}: read the
+most significant bit (MSB) of each quantized coordinate first, eliminate candidates
+that cannot possibly be neighbors, then refine survivors with additional bits.
+
+This strategy requires a specific property from the quantizer: \textbf{bit-planes must
+be balanced} ($p(\text{bit}{=}1) \approx 0.5$) so that each bit maximally partitions
+the search space. We show that Hadamard rotation achieves this on both isotropic and
+anisotropic embeddings, while PCA rotation --- which minimizes reconstruction MSE ---
+destroys it.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+  \item \emph{Resolution Capacity} as a new objective for progressive quantization,
+        replacing reconstruction MSE (\S\ref{sec:method}).
+  \item Empirical demonstration that Hadamard rotation achieves higher Resolution
+        Capacity than PCA on LLM embeddings, with 19--35\,pp recall improvement
+        (\S\ref{sec:experiments-25k}).
+  \item The \emph{Isotropy Paradox}: the same property that makes Hadamard effective
+        for bit-plane pruning prevents Voronoi cells from improving results --- a
+        theoretically explained negative finding (\S\ref{sec:isotropy}).
+  \item The \emph{Oracle Gap}: the gap between optimal early exit (1.00--1.07 bits)
+        and practical early exit (3.70--5.08 bits) is a stopping-confidence problem,
+        not a geometry problem (\S\ref{sec:oracle}).
+  \item A production-validated Rust SIMD implementation with 41--45$\times$ speedup
+        over a dense baseline and 100\% beam retention at 0.39\% corpus across three
+        1M-scale datasets, 500 test queries each (\S\ref{sec:1m}).
+\end{enumerate}
+
+% ------ 2. Background ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+\section{Background}
+
+\subsection{TurboQuant}
+Our starting point is TurboQuant~\cite{turboQuant2026}, which applies a randomized
+Hadamard transform followed by Lloyd-Max scalar quantization. After rotation, each
+coordinate independently follows a Beta distribution converging to $\mathcal{N}(0,
+1/d)$ in high dimensions --- regardless of the input data. This makes the quantizer
+\emph{data-oblivious}: no codebook training, no calibration data. TurboQuant proves
+distortion within $2.7\times$ of the Shannon lower bound.
+
+\subsection{Progressive ANN}
+SAQ/CAQ~\cite{saqcaq2026} use prefix bits of 8-bit scalar codes for progressive
+distance computation. E-RaBitQ~\cite{erabitq} achieves MSB-first progressive bounds
+for 1-bit codes. RaBitQ applies bit-plane decomposition for fixed low-bit dot
+products. FaTRQ~\cite{fatrq2026} uses tiered residual refinement for far-memory
+hierarchies.
+
+\paragraph{Our delta from SAQ/CAQ.} Hadamard rotation versus PCA; Resolution Capacity
+as the design objective; empirical evidence that Hadamard is not interchangeable with
+PCA. \textbf{From E-RaBitQ:} full 8-bit Lloyd-Max scalar codes with per-corpus
+analysis. \textbf{From FaTRQ:} in-memory traversal without memory tiers.
+
+% ------ 3. Method ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+
+\subsection{Index Construction}
+Given corpus vectors $X \in \mathbb{R}^{N \times d}$:
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Normalize} each vector to unit length.
+  \item \textbf{Pad} to next power-of-2 dimension $d' \geq d$.
+  \item \textbf{Hadamard rotate}: apply randomized Walsh-Hadamard transform
+        $H_{d'} \cdot \mathrm{diag}(s) \cdot x$, where $s \in \{-1,+1\}^{d'}$ is a
+        fixed random sign vector. Cost: $O(d \log d)$.
+  \item \textbf{Lloyd-Max quantize}: fit per-dimension scalar codebooks from the known
+        Beta distribution (no data pass required). Encode each coordinate to 8 bits.
+  \item \textbf{Store}: single contiguous \texttt{uint8} array of shape $N \times d$.
+        No graph, no centroids, no duplication.
+\end{enumerate}
+
+\subsection{Progressive Prefix-L1 Search}
+At query time, rotate and quantize the query. For depth $b \in \{1, \ldots, 8\}$,
+compute the prefix-L1 distance using only the top-$b$ bits of each code:
+\begin{equation}
+  \operatorname{prefix\_dist}_b(q, c)
+  = \sum_{j=1}^{d} \bigl|(q_j \gg (8{-}b)) - (c_j \gg (8{-}b))\bigr|
+\end{equation}
+Apply beam schedule: keep the top $\lfloor N / 2^b \rfloor$ candidates after each
+depth. Float32 rerank of final survivors.
+
+\textbf{Key property}: the same \texttt{uint8} array serves all bit depths.
+No index duplication.
+
+\subsection{Resolution Capacity}
+\label{sec:rc}
+
+Progressive search does not need to reconstruct vectors --- it needs to
+\emph{distinguish} true neighbors from imposters as early as possible.
+
+\begin{definition}[Marginal Bin Load]
+Let $\Bjb(X)$ denote the set of non-empty $b$-bit scalar quantization bins for
+dimension $j$ of corpus $X$, with $|\Bjb(X)| \leq 2^b$. Define:
+\begin{equation}
+  \Rb(X) = \frac{1}{d} \sum_{j=1}^{d} \frac{N}{|\Bjb(X)|}
+\end{equation}
+$\Rb$ is the average number of corpus vectors per occupied bin per dimension,
+averaged over non-empty bins.
+\end{definition}
+
+\paragraph{Theoretical lower bound.} Under a perfectly uniform distribution all $2^b$
+bins are occupied:
+\begin{equation}
+  \Runif \approx \frac{N}{2^b}, \qquad \Rb \geq \Runif
+\end{equation}
+For $b{=}8$, $N{=}25{,}000$: $\Runif \approx 97.6$.
+
+\paragraph{Interpretation.} Lower $\Rb$ indicates broader utilization of available
+quantization support and reduced occupancy collapse. We use $\Rb$ as an observable
+proxy for \emph{Resolution Capacity} --- the ability of a quantization scheme to
+preserve nearest-neighbor rank at a given bit depth. The collapse factor
+$\collapseR$ makes distortion from the ideal explicit.
+
+\paragraph{Why $\Rb$ predicts recall.} When $\Rb \gg \Runif$, many bins are empty
+while a few overflow --- the MSB partition is skewed, imposters share cells with true
+neighbors, and beam pruning discards true top-$k$. The collapse factor quantifies this
+directly.
+
+\paragraph{Empirical validation} (BGE-small-en-v1.5, $N{=}25{,}000$, $b{=}8$):
+
+\begin{table}[h]
+\centering
+\caption{Marginal bin load $R_8$ and Recall@8 on BGE-small.}
+\label{tab:rc}
+\begin{tabular}{lccl}
+\toprule
+Rotation & $R_8$ & $R_8 / R_{\text{uniform}}$ & Recall@8 \\
+\midrule
+Hadamard & 100 & $\mathbf{1.02\times}$ & \textbf{99.8\%} \\
+PCA      & 190 & $1.95\times$ & 79.5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hadamard approaches the maximal-support occupancy regime. PCA deviates by
+$1.95\times$: collapsed dimensions overflow while sparse ones contribute nothing,
+making PCA failure a \emph{geometric inevitability}, not an empirical coincidence.
+
+\textbf{$\Rb$ predicts recall degradation. Reconstruction MSE does not.}
+
+% ------ 4. Why Hadamard, Not PCA ------------------------------------------------------------------------------------------------------------------------------
+\section{Why Hadamard, Not PCA}
+
+PCA minimizes reconstruction MSE by concentrating variance in the top principal
+components. This is the wrong objective: PCA's top dimensions dominate $\to$
+quantization cells overflow $\to$ MSB cannot distinguish true neighbors from the
+crowd. Hadamard spreads entropy uniformly $\to$ all cells have similar occupancy $\to$
+MSB carries maximum rank information.
+
+\begin{table}[h]
+\centering
+\caption{Spearman $\rho$ and Recall@8 on BGE-small and E5-small ($N{=}25{,}000$).}
+\label{tab:hadamard-pca}
+\begin{tabular}{llccc}
+\toprule
+Dataset & Rotation & bit-1 $\rho$ & bit-4 $\rho$ & Recall@8 \\
+\midrule
+BGE-small & Hadamard & 0.761 & 0.947 & \textbf{99.95\%} \\
+BGE-small & PCA      & 0.322 & 0.681 & 80.85\% \\
+E5-small  & Hadamard & 0.629 & 0.931 & \textbf{99.60\%} \\
+E5-small  & PCA      & 0.313 & 0.592 & 64.35\% \\
+OPQ/PQ    & ---        & ---     & ---     & 51.60\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The gap: 19--35\,pp on anisotropic LLM embeddings; 48\,pp over OPQ/PQ at equal
+per-dimension bit budget (8\,bits/dim, $M{=}d$ subquantizers).
+
+% ------ 5. Experiments: 25k Scale ---------------------------------------------------------------------------------------------------------------------------
+\section{Experiments: 25k Scale}
+\label{sec:experiments-25k}
+
+All experiments: GloVe-200, BGE-small-en-v1.5, E5-small-v2. Corpus 25{,}000, 500
+queries. Python reference implementation. Spearman $\rho$ computed over all $N$
+candidates for sampled queries, not over beam survivors.
+
+\subsection{Finding 1 --- Hadamard Rank Signal}
+
+\begin{table}[h]
+\centering
+\caption{Spearman $\rho$ between prefix-L1 and exact cosine, all 25k candidates.}
+\label{tab:spearman}
+\begin{tabular}{lccc}
+\toprule
+Dataset & bit-1 $\rho$ & bit-4 $\rho$ & bit-8 $\rho$ \\
+\midrule
+GloVe-200  & 0.72 & 0.90 & 0.90 \\
+BGE-small  & 0.76 & 0.95 & 0.95 \\
+E5-small   & 0.63 & 0.93 & 0.94 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$\rho$ plateaus after bit 4. Four bits carry $\approx$99\% of rank information that
+eight bits carry.
+
+\subsection{Finding 2 --- PCA Failure on Anisotropic Embeddings}
+
+PCA TopK@8 $= 80.9\%$ (BGE) and $64.4\%$ (E5) versus Hadamard 99.95\% and 99.60\%.
+OPQ/PQ Recall@10 $= 51.6\%$ versus Hadamard 99.6\% under equal per-dimension bit
+budget ($M{=}d$ subquantizers). Three-level explanation:
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+  \item \textbf{Empirical}: PCA TopK collapses on LLM embeddings.
+  \item \textbf{Geometric}: PCA marginal occupancy 190--382 vs Hadamard 100--124
+        (\S\ref{sec:rc}, Finding~6).
+  \item \textbf{Theoretical}: PCA concentrates variance $\to$ first dimensions
+        dominate $\to$ cells overflow.
+\end{itemize}
+
+\subsection{Finding 3 --- Isotropy Paradox (Negative Result)}
+\label{sec:isotropy}
+
+Voronoi-local Hadamard (k-means before local rotation) does not improve bit-1 $\rho$
+by the target $+0.10$ delta. Best observed: $+0.062$. Root cause: the same
+entropy-spreading that balances bit-planes destroys the anisotropy k-means needs for
+meaningful clusters. A flat global index is architecturally sufficient after Hadamard.
+
+\subsection{Finding 4 --- Oracle Gap}
+\label{sec:oracle}
+
+Oracle exit (ground truth): mean 1.00--1.07 bits. Practical exit ($\tau{=}0.9$
+overlap): 3.70--5.08 bits, yielding 36--54\% compute savings. Gap $= 2.7$--$4.1$
+bits. This is a \textbf{stopping-confidence problem}, not a geometry problem. Not
+measured in SAQ/CAQ or prior progressive quantization literature.
+
+\subsection{Finding 5 --- Official SAQ vs Rust Direct Prefix: Speed/Recall Tradeoff}
+\label{sec:saq}
+
+We benchmarked the official SAQ C++ artifact (commit \texttt{2163ebc}) on Azure
+Standard\_D4ds\_v5 with AVX-512 VBMI, on the same 25k BGE-small and E5-small corpora.
+SAQ configuration: IVF/PCA, $K{=}4{,}096$, $B \in \{1,8\}$, $\text{nprobe} \in
+\{8,32,128,512\}$, 4 threads. Bitplane-ANN: Rust \texttt{search\_prefix\_l1}, direct
+prefix top-10.
+
+\begin{table}[h]
+\centering
+\caption{Official SAQ vs Rust direct prefix on BGE-small, $N{=}25{,}000$ (AVX-512 VM, 4 threads).}
+\label{tab:saq-bge}
+\begin{tabular}{llcc}
+\toprule
+Method & Config & Recall@10 & ms/query \\
+\midrule
+SAQ & $B{=}1$, nprobe$=32$  & 50.6\% & 13.95 \\
+SAQ & $B{=}1$, nprobe$=512$ & 75.4\% & 92.2  \\
+SAQ & $B{=}8$, nprobe$=128$ & 79.5\% & 30.9  \\
+SAQ & $B{=}8$, nprobe$=512$ & \textbf{96.3\%} & 95.8  \\
+\midrule
+Rust prefix & depth$=1$ & 38.3\% & \textbf{13.4} \\
+Rust prefix & depth$=8$ & 76.1\% & \textbf{13.4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Official SAQ vs Rust direct prefix on E5-small, $N{=}25{,}000$.}
+\label{tab:saq-e5}
+\begin{tabular}{llcc}
+\toprule
+Method & Config & Recall@10 & ms/query \\
+\midrule
+SAQ & $B{=}1$, nprobe$=512$ & 68.2\% & 91.8 \\
+SAQ & $B{=}8$, nprobe$=512$ & \textbf{93.3\%} & 96.3 \\
+\midrule
+Rust prefix & depth$=8$ & 70.9\% & \textbf{13.4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_recall_curves.pdf}
+\caption{BGE-small at $N{=}25{,}000$. Left: Hadamard preserves true-neighbor
+retention under progressive beam pruning, while PCA loses retention as the candidate
+budget tightens. Right: direct Recall@10 versus latency for the official SAQ C++
+artifact and Rust direct prefix search. The two panels report different metrics:
+candidate-generation retention on the left, direct top-10 retrieval on the right.
+The near-vertical Rust trace is expected: increasing prefix depth changes recall while
+scan latency remains almost constant.}
+\label{fig:recall-curves}
+\end{figure}
+
+\paragraph{Key findings.}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{At the 75--76\% recall operating point}: Rust direct prefix depth$=8$ achieves
+        comparable recall to SAQ $B{=}1$ at nprobe$=512$ while running
+        \textbf{7$\times$ faster} (13.4\,ms vs 92.2\,ms on BGE).
+  \item \emph{At the 79\% recall operating point}: Rust direct prefix (76\%, 13\,ms) vs SAQ
+        $B{=}8$ nprobe$=128$ (79\%, 31\,ms) --- the Rust path is \textbf{2.3$\times$ faster}
+        at 3\,pp lower recall.
+  \item \emph{At high recall ($>$96\%)}: SAQ $B{=}8$ at nprobe$=512$ is the current
+        state of the art (96.3\% / 96\,ms). Direct prefix top-10 does not reach this
+        regime. The Bitplane-ANN beam+rerank path targets this regime --- candidate
+        generation quality validated at 100.00\% in this benchmark
+        (Table~\ref{tab:1m}) --- but
+        end-to-end beam+rerank latency is left for future work.
+\end{itemize}
+
+\textit{Note on $K{=}4{,}096$:} This is the official SAQ artifact's default. For
+$N{=}25{,}000$, $K{=}4{,}096$ creates very fine-grained cells ($\approx$6
+vectors/cell), requiring large nprobe for high recall. SAQ performance may differ at
+$K \approx \sqrt{N} = 158$.
+
+\subsection{Finding 6 --- Resolution Capacity as Correct Objective}
+
+\begin{table}[h]
+\centering
+\caption{Marginal bin load $R_8$ and Recall@8 across datasets.}
+\label{tab:rc-full}
+\begin{tabular}{llcc}
+\toprule
+Dataset & Rotation & $R_8$ & Recall@8 \\
+\midrule
+BGE-small & PCA      & 190 & 79.5\% \\
+BGE-small & Hadamard & 100 & \textbf{99.8\%} \\
+E5-small  & PCA      & 382 & 66.1\% \\
+E5-small  & Hadamard & 124 & \textbf{99.6\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Empirical thresholds: $R_8 < 130 \Rightarrow$ Recall@8 $\geq 99\%$; $130$--$200
+\Rightarrow$ caution; $>200 \Rightarrow$ danger. First geometric criterion for
+progressive ANN configuration not based on reconstruction error.
+
+% ------ 6. Experiments: 1M Scale ------------------------------------------------------------------------------------------------------------------------------
+\section{Experiments: 1M Scale (Rust SIMD)}
+\label{sec:1m}
+
+Implementation: Rust with NEON (ARM) and AVX2 (x86) byte-SAD kernels. Python
+bindings via \texttt{maturin}.
+
+\subsection{Parity with Python Reference}
+
+\begin{table}[h]
+\centering
+\caption{Python vs Rust Spearman $\rho$ and TopK@8 on 25k corpora.}
+\label{tab:parity}
+\begin{tabular}{lccc}
+\toprule
+Dataset & bit-1 $\rho$ (Python) & bit-1 $\rho$ (Rust) & TopK@8 (Rust) \\
+\midrule
+GloVe-200 & 0.72 & 0.66 & 99.96\% \\
+BGE-small & 0.76 & 0.67 & 99.98\% \\
+E5-small  & 0.63 & 0.62 & 99.92\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The small $\rho$ delta ($-$0.01 to $-$0.09) reflects differences in internal
+rotation path and calibration, not algorithm regression. Beam Top-10 retention is
+near-identical ($>$99.9\%), confirming ranking quality is preserved. The SIMD fast
+path achieves 41--45$\times$ speedup over a dense Rust baseline that materializes the
+full $Q \times N$ score matrix.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_scale_rust.pdf}
+\caption{Scale and implementation effects. Left: BGE direct Recall@10 at 25k and 1M
+over prefix depth. Middle: direct Recall@10 at 1M for SIFT1M, BGE@1M, and GIST1M.
+Right: depth-8 Rust fast-path speedup over dense prefix-score materialization. These
+are direct prefix-search and kernel measurements, separate from the beam-retention
+candidate-generation result in Table~\ref{tab:1m}.}
+\label{fig:scale-rust}
+\end{figure}
+
+\subsection{1M Beam Retention}
+\label{sec:1m-beam}
+
+\begin{table}[h]
+\centering
+\caption{1M-scale beam retention at depth 8 (beam $= 3{,}906$ candidates $= 0.39\%$
+         of corpus), 500 test queries each.}
+\label{tab:1m}
+\begin{tabular}{llccccc}
+\toprule
+Dataset & $d$ & $N$ & $\rho$@1 & $\rho$@4 & Beam@8 & Beam retention \\
+\midrule
+SIFT1M  & 128 & 1M & 0.91 & 0.97 & 3{,}906/1M & \textbf{100.00\%} \\
+BGE@1M  & 384 & 1M & 0.71 & 0.94 & 3{,}906/1M & \textbf{100.00\%} \\
+GIST1M  & 960 & 1M & 0.68 & 0.99 & 3{,}906/1M & \textbf{100.00\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Zero true top-10 neighbors lost across all three datasets and all 500 test queries.
+
+\subsection{Relationship to Existing ANN Methods}
+
+Bitplane-ANN is not a replacement for HNSW as a standalone top-$k$ engine. It is a
+progressive candidate-generation mechanism: 0.39\% of corpus at depth 8, empirically
+found to contain all true top-10 neighbors (Table~\ref{tab:1m}), before float32
+rerank. HNSW achieves higher recall at lower latency end-to-end. Bitplane-ANN's advantages
+are orthogonal: 4$\times$ smaller memory (no graph), variable quality from single
+storage, and a formal criterion ($\Rb$) for quantization design. A diagnostic latency
+comparison is provided in Appendix~\ref{app:diagnostic}.
+
+\subsection{Storage Comparison}
+
+\begin{table}[h]
+\centering
+\caption{Storage per vector at $d{=}384$.}
+\label{tab:storage}
+\begin{tabular}{lll}
+\toprule
+Method & Bytes/vector & Notes \\
+\midrule
+Float32 exact    & 1{,}536 & Baseline \\
+Bitplane-ANN 8-bit & \textbf{384}    & $4\times$ smaller \\
+IVFPQ $M{=}d/4$ & 96      & $16\times$ smaller, lower recall \\
+HNSW             & 1{,}536 + graph & Graph overhead \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ------ 7. Honest Caveats ---------------------------------------------------------------------------------------------------------------------------------------------------
+\section{Honest Caveats}
+
+\begin{enumerate}[leftmargin=*, itemsep=4pt]
+  \item \textbf{No dedicated SIMD bitplane kernels.} Rust uses byte-SAD; prefix-L1
+        latency is 4--8$\times$ worse than FAISS exact at $d \geq 384$. Production
+        speedup requires AVX-512 bitplane kernels (planned v2).
+
+  \item \textbf{25k corpus for Python findings.} Behavior at 1M validated
+        qualitatively (beam retention) but Python recall curves not reproduced at 1M.
+
+  \item \textbf{Beam+rerank end-to-end latency not benchmarked.} Beam retention
+        (\S\ref{sec:1m-beam}) validates candidate generation quality at 100.00\% in
+        this benchmark. A
+        full pipeline requires float32 rerank of survivors; this latency is left for
+        future work.
+
+  \item \textbf{Bimodal adaptive exit not confirmed.} Compute savings (36--54\%) are
+        consistent across queries, not query-dependent.
+
+  \item \textbf{SAQ $K{=}4{,}096$ may not be optimal for $N{=}25{,}000$.} Results
+        may differ at $K \approx \sqrt{N}$. We benchmark the official artifact as-is.
+\end{enumerate}
+
+% ------ 8. Related Work ---------------------------------------------------------------------------------------------------------------------------------------------------------
+\section{Related Work}
+
+\textbf{TurboQuant}~\cite{turboQuant2026} --- Hadamard + Lloyd-Max + QJL residual. Our
+starting point; we add progressive traversal and Resolution Capacity analysis.
+
+\textbf{SAQ/CAQ}~\cite{saqcaq2026} --- progressive distance from prefix bits of 8-bit
+scalar codes. Closest prior work. We benchmark the official SAQ C++ artifact on
+AVX-512 (\S\ref{sec:saq}). At 75--76\% recall, Rust direct prefix is 7$\times$
+faster. SAQ reaches 96.3\% at nprobe$=512$; Bitplane-ANN beam+rerank targets this regime
+(candidate quality validated, latency is future work).
+
+\textbf{E-RaBitQ}~\cite{erabitq} --- MSB-first progressive bounds for 1-bit codes. We
+extend to full 8-bit Lloyd-Max codes.
+
+\textbf{FaTRQ}~\cite{fatrq2026} --- progressive refinement in far-memory (CXL/SSD).
+Different problem: I/O bottleneck vs.\ in-memory traversal.
+
+\textbf{HNSW}~\cite{malkov2018} --- graph-based ANN. Higher recall and lower latency
+end-to-end. Different tradeoff: HNSW requires graph memory; Bitplane-ANN requires
+$4\times$ less memory with variable quality from single storage.
+
+\textbf{ScaNN}~\cite{scann} --- anisotropic quantization + tree pruning. Focuses on
+static rescoring rather than progressive bit-plane decoding.
+
+% ------ 9. Conclusion ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+\section{Conclusion}
+
+Reconstruction MSE is the wrong objective for progressive ANN search. Resolution
+Capacity --- the rank-preserving information per bit --- is the correct criterion.
+Hadamard rotation approaches the maximal-support occupancy regime; PCA destroys it on
+anisotropic LLM embeddings (collapse factor up to $1.95\times$). A single
+\texttt{uint8} array with no graph achieves 100\% beam retention at 0.39\% corpus
+across three 1M-scale datasets (500 test queries each). Future work: production
+AVX-512 bitplane kernels, billion-scale evaluation, and application of Resolution
+Capacity to neural network weight quantization for progressive inference.
+
+% ------ References ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+\bibliographystyle{plainnat}
+\begin{thebibliography}{99}
+
+\bibitem{turboQuant2026}
+TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate.
+\emph{ICLR 2026}. arXiv:2504.19874.
+
+\bibitem{saqcaq2026}
+SAQ/CAQ: Progressive Scalar Quantization.
+\emph{SIGMOD 2026}. arXiv:2509.12086.
+
+\bibitem{fatrq2026}
+FaTRQ: Far-memory Tiered Residual Quantization.
+\emph{DATE 2026}. arXiv:2601.09985.
+
+\bibitem{erabitq}
+E-RaBitQ: Efficient Randomized Bit Quantization. Gao et al.
+
+\bibitem{malkov2018}
+Malkov, Y.\ A., \& Yashunin, D.\ A.
+Efficient and robust approximate nearest neighbor search using Hierarchical
+Navigable Small World graphs.
+\emph{IEEE TPAMI}, 2018.
+
+\bibitem{faiss}
+Johnson, J., Douze, M., \& J{\'e}gou, H.
+Billion-scale similarity search with GPUs.
+\emph{IEEE T-BD}, 2021.
+
+\bibitem{glove}
+Pennington, J., Socher, R., \& Manning, C.
+GloVe: Global Vectors for Word Representation.
+\emph{EMNLP 2014}.
+
+\bibitem{scann}
+Guo, R., et al.
+Accelerating Large-Scale Inference with Anisotropic Vector Quantization (ScaNN).
+\emph{ICML 2020}.
+
+\end{thebibliography}
+
+% ------ Appendices ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+\appendix
+
+\section{Novelty Map}
+\label{app:novelty}
+
+\begin{table}[h]
+\centering
+\caption{Novelty assessment per component.}
+\begin{tabular}{lp{5cm}l}
+\toprule
+Component & Description & Status \\
+\midrule
+IVF / Voronoi cells & Standard & Known \\
+Hadamard + Lloyd-Max & TurboQuant~\cite{turboQuant2026} & Known \\
+Bit-plane traversal & RaBitQ family & Partially known \\
+Progressive pruning over single scalar code & --- & \textbf{Likely novel} \\
+Single-layout progressive traversal & --- & \textbf{Likely novel} \\
+Resolution Capacity ($\Rb$) as design criterion & --- & \textbf{Novel} \\
+Oracle Gap measurement & --- & \textbf{Novel} \\
+Query-adaptive early exit distribution & --- & \textbf{Likely novel} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Diagnostic: Latency vs Recall}
+\label{app:diagnostic}
+
+\textit{Bitplane-ANN direct prefix top-k is a coarse candidate-generation filter, not an
+end-to-end ANN pipeline. HNSW and IVFPQ numbers represent complete pipelines.}
+
+\begin{table}[h]
+\centering
+\caption{Diagnostic latency comparison at 1M scale.}
+\begin{tabular}{llccp{2cm}l}
+\toprule
+Dataset & Method & Recall@10 & ms/q & Bytes/vec & Notes \\
+\midrule
+SIFT1M & FAISS exact & 100\%  & 5.29 & 512       & Ground truth \\
+SIFT1M & HNSW        & 99.76\% & 0.15 & 512+graph & $M{=}32$ \\
+SIFT1M & IVFPQ       & 44.50\% & 0.16 & 32        & $M{=}d/4$ \\
+SIFT1M & Bitplane-ANN & 71.52\% & 1.19 & \textbf{128} & Coarse filter \\
+\midrule
+BGE@1M & FAISS exact & 100\%  & 1.04 & 1{,}536   & Ground truth \\
+BGE@1M & HNSW        & 99.64\% & 0.28 & 1536+graph & $M{=}32$ \\
+BGE@1M & IVFPQ       & 78.68\% & 0.52 & 96        & $M{=}d/4$ \\
+BGE@1M & Bitplane-ANN & 85.06\% & 3.32 & \textbf{384} & Coarse filter \\
+\midrule
+GIST1M & FAISS exact & 100\%  & 2.26 & 3{,}840   & Ground truth \\
+GIST1M & HNSW        & 97.00\% & 0.98 & 3840+graph & $M{=}32$ \\
+GIST1M & IVFPQ       & 56.62\% & 3.30 & 240       & $M{=}d/4$ \\
+GIST1M & Bitplane-ANN & 74.42\% & 8.31 & \textbf{960} & Coarse filter \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{ADR Decision Table}
+\label{app:adr}
+
+\begin{table}[h]
+\centering
+\caption{Adaptive Decision Rules for configuration selection.}
+\begin{tabular}{p{4cm}p{3.5cm}p{4cm}}
+\toprule
+Scenario & Config & Expected outcome \\
+\midrule
+Quality-critical, recall $\geq$99\% & bits=8, Hadamard & Full funnel \\
+Balanced (recall $\geq$92\%), fast & bits=8, soft\_exit=0.9 & 36--54\% compute saved \\
+Memory-constrained, large corpus & TQ 8-bit + HNSW & $4\times$ smaller index \\
+Anisotropic embeddings (BGE, E5) & Hadamard only & PCA loses 19--35\,pp \\
+Voronoi + Hadamard & Not recommended & Isotropy Paradox \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

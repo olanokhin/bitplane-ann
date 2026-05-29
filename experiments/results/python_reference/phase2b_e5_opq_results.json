@@ -1,0 +1,541 @@
+{
+  "source": "intfloat/e5-small-v2 live-encoded from wikimedia/wikipedia/20231101.en",
+  "config": {
+    "model": "intfloat/e5-small-v2",
+    "corpus_size": 25000,
+    "queries": 500,
+    "sample_queries": 100,
+    "prune_queries": 200,
+    "top_k": 10,
+    "seed": 42,
+    "opq_m": 48,
+    "opq_bits": 8,
+    "opq_iter": 20,
+    "opq_training_sample": 25000
+  },
+  "results": {
+    "none": {
+      "kind": "rotation",
+      "rotation": "none",
+      "N": 25000,
+      "NQ": 500,
+      "dim": 384,
+      "encoded_dim": 384,
+      "spearman": {
+        "1": {
+          "mean": 0.5712510598078443,
+          "std": 0.04900131012440182
+        },
+        "2": {
+          "mean": 0.787815640077711,
+          "std": 0.027027848538383265
+        },
+        "3": {
+          "mean": 0.8826815877854963,
+          "std": 0.018369151498427053
+        },
+        "4": {
+          "mean": 0.913479081661707,
+          "std": 0.01432417517114088
+        },
+        "5": {
+          "mean": 0.9213876429952008,
+          "std": 0.013381965103886393
+        },
+        "6": {
+          "mean": 0.9231949423164538,
+          "std": 0.013150142956022917
+        },
+        "7": {
+          "mean": 0.9236845166581646,
+          "std": 0.013198233898755778
+        },
+        "8": {
+          "mean": 0.9237698353018015,
+          "std": 0.013187038819038576
+        }
+      },
+      "balance": {
+        "1": 0.5009929166666667,
+        "2": 0.5008126041666666,
+        "3": 0.49839625,
+        "4": 0.5005626041666666,
+        "5": 0.49990125,
+        "6": 0.4976878125,
+        "7": 0.499891875,
+        "8": 0.49978947916666666
+      },
+      "pruning": {
+        "1": {
+          "avg_survivors": 12500.0,
+          "pct_of_N": 50.0,
+          "topk_retained_pct": 99.69999999999999
+        },
+        "2": {
+          "avg_survivors": 6250.0,
+          "pct_of_N": 25.0,
+          "topk_retained_pct": 99.69999999999999
+        },
+        "3": {
+          "avg_survivors": 3125.0,
+          "pct_of_N": 12.5,
+          "topk_retained_pct": 99.69999999999999
+        },
+        "4": {
+          "avg_survivors": 1562.0,
+          "pct_of_N": 6.248,
+          "topk_retained_pct": 99.69999999999999
+        },
+        "5": {
+          "avg_survivors": 781.0,
+          "pct_of_N": 3.124,
+          "topk_retained_pct": 99.69999999999999
+        },
+        "6": {
+          "avg_survivors": 390.0,
+          "pct_of_N": 1.5599999999999998,
+          "topk_retained_pct": 99.69999999999999
+        },
+        "7": {
+          "avg_survivors": 195.0,
+          "pct_of_N": 0.7799999999999999,
+          "topk_retained_pct": 99.69999999999999
+        },
+        "8": {
+          "avg_survivors": 97.0,
+          "pct_of_N": 0.388,
+          "topk_retained_pct": 99.0
+        }
+      },
+      "early_exit": {
+        "definition": "first bit where full-corpus prefix top-K is stable through 8-bit prefix ranking",
+        "mean_bits": 6.375,
+        "median_bits": 6.0,
+        "distribution": {
+          "1": 0,
+          "2": 0,
+          "3": 2,
+          "4": 6,
+          "5": 35,
+          "6": 63,
+          "7": 60,
+          "8": 34
+        },
+        "oracle_full_true_topk_retention": {
+          "definition": "first beam bit where survivors contain all true top-K; 9 means never",
+          "mean_bits": 1.24,
+          "median_bits": 1.0,
+          "distribution": {
+            "1": 194,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 6
+          }
+        }
+      },
+      "final_beam_exact_recall_pct": 99.0
+    },
+    "random": {
+      "kind": "rotation",
+      "rotation": "random",
+      "N": 25000,
+      "NQ": 500,
+      "dim": 384,
+      "encoded_dim": 384,
+      "spearman": {
+        "1": {
+          "mean": 0.6041279326371116,
+          "std": 0.04665854246979343
+        },
+        "2": {
+          "mean": 0.8008603586183354,
+          "std": 0.029543965471598523
+        },
+        "3": {
+          "mean": 0.8847981027655233,
+          "std": 0.01968471386990086
+        },
+        "4": {
+          "mean": 0.9115973771796365,
+          "std": 0.01595729771994642
+        },
+        "5": {
+          "mean": 0.9186264404435782,
+          "std": 0.01475678121138596
+        },
+        "6": {
+          "mean": 0.9203242553083512,
+          "std": 0.0144782551556342
+        },
+        "7": {
+          "mean": 0.920720959146697,
+          "std": 0.014402098667684089
+        },
+        "8": {
+          "mean": 0.9208627750801035,
+          "std": 0.014398350626411587
+        }
+      },
+      "balance": {
+        "1": 0.5004597916666667,
+        "2": 0.49861916666666667,
+        "3": 0.5000504166666667,
+        "4": 0.501329375,
+        "5": 0.5004755208333334,
+        "6": 0.5014632291666666,
+        "7": 0.5002710416666667,
+        "8": 0.5004001041666667
+      },
+      "pruning": {
+        "1": {
+          "avg_survivors": 12500.0,
+          "pct_of_N": 50.0,
+          "topk_retained_pct": 100.0
+        },
+        "2": {
+          "avg_survivors": 6250.0,
+          "pct_of_N": 25.0,
+          "topk_retained_pct": 100.0
+        },
+        "3": {
+          "avg_survivors": 3125.0,
+          "pct_of_N": 12.5,
+          "topk_retained_pct": 100.0
+        },
+        "4": {
+          "avg_survivors": 1562.0,
+          "pct_of_N": 6.248,
+          "topk_retained_pct": 100.0
+        },
+        "5": {
+          "avg_survivors": 781.0,
+          "pct_of_N": 3.124,
+          "topk_retained_pct": 100.0
+        },
+        "6": {
+          "avg_survivors": 390.0,
+          "pct_of_N": 1.5599999999999998,
+          "topk_retained_pct": 100.0
+        },
+        "7": {
+          "avg_survivors": 195.0,
+          "pct_of_N": 0.7799999999999999,
+          "topk_retained_pct": 99.95
+        },
+        "8": {
+          "avg_survivors": 97.0,
+          "pct_of_N": 0.388,
+          "topk_retained_pct": 98.9
+        }
+      },
+      "early_exit": {
+        "definition": "first bit where full-corpus prefix top-K is stable through 8-bit prefix ranking",
+        "mean_bits": 6.42,
+        "median_bits": 7.0,
+        "distribution": {
+          "1": 0,
+          "2": 0,
+          "3": 3,
+          "4": 13,
+          "5": 32,
+          "6": 50,
+          "7": 53,
+          "8": 49
+        },
+        "oracle_full_true_topk_retention": {
+          "definition": "first beam bit where survivors contain all true top-K; 9 means never",
+          "mean_bits": 1.0,
+          "median_bits": 1.0,
+          "distribution": {
+            "1": 200,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0
+          }
+        }
+      },
+      "final_beam_exact_recall_pct": 98.9
+    },
+    "pca": {
+      "kind": "rotation",
+      "rotation": "pca",
+      "N": 25000,
+      "NQ": 500,
+      "dim": 384,
+      "encoded_dim": 384,
+      "spearman": {
+        "1": {
+          "mean": 0.37398747174324326,
+          "std": 0.03957106301412693
+        },
+        "2": {
+          "mean": 0.4933685819137337,
+          "std": 0.060655390294490075
+        },
+        "3": {
+          "mean": 0.5393255515185739,
+          "std": 0.06779860067019265
+        },
+        "4": {
+          "mean": 0.5571692725442408,
+          "std": 0.06873425311764393
+        },
+        "5": {
+          "mean": 0.5616245169388399,
+          "std": 0.06846362759322484
+        },
+        "6": {
+          "mean": 0.5623133973280122,
+          "std": 0.06849518402092435
+        },
+        "7": {
+          "mean": 0.5625137176648433,
+          "std": 0.0685520641131459
+        },
+        "8": {
+          "mean": 0.5625395268271413,
+          "std": 0.06858139694393316
+        }
+      },
+      "balance": {
+        "1": 0.5007146875,
+        "2": 0.4991495833333333,
+        "3": 0.49918260416666665,
+        "4": 0.4957667708333333,
+        "5": 0.498346875,
+        "6": 0.5024271875,
+        "7": 0.5030526041666666,
+        "8": 0.5019029166666666
+      },
+      "pruning": {
+        "1": {
+          "avg_survivors": 12500.0,
+          "pct_of_N": 50.0,
+          "topk_retained_pct": 98.15
+        },
+        "2": {
+          "avg_survivors": 6250.0,
+          "pct_of_N": 25.0,
+          "topk_retained_pct": 98.05000000000001
+        },
+        "3": {
+          "avg_survivors": 3125.0,
+          "pct_of_N": 12.5,
+          "topk_retained_pct": 97.5
+        },
+        "4": {
+          "avg_survivors": 1562.0,
+          "pct_of_N": 6.248,
+          "topk_retained_pct": 96.2
+        },
+        "5": {
+          "avg_survivors": 781.0,
+          "pct_of_N": 3.124,
+          "topk_retained_pct": 92.65
+        },
+        "6": {
+          "avg_survivors": 390.0,
+          "pct_of_N": 1.5599999999999998,
+          "topk_retained_pct": 85.2
+        },
+        "7": {
+          "avg_survivors": 195.0,
+          "pct_of_N": 0.7799999999999999,
+          "topk_retained_pct": 73.75
+        },
+        "8": {
+          "avg_survivors": 97.0,
+          "pct_of_N": 0.388,
+          "topk_retained_pct": 64.35000000000001
+        }
+      },
+      "early_exit": {
+        "definition": "first bit where full-corpus prefix top-K is stable through 8-bit prefix ranking",
+        "mean_bits": 6.15,
+        "median_bits": 6.0,
+        "distribution": {
+          "1": 0,
+          "2": 1,
+          "3": 3,
+          "4": 12,
+          "5": 39,
+          "6": 71,
+          "7": 42,
+          "8": 32
+        },
+        "oracle_full_true_topk_retention": {
+          "definition": "first beam bit where survivors contain all true top-K; 9 means never",
+          "mean_bits": 2.32,
+          "median_bits": 1.0,
+          "distribution": {
+            "1": 167,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 33
+          }
+        }
+      },
+      "final_beam_exact_recall_pct": 64.35000000000001
+    },
+    "hadamard": {
+      "kind": "rotation",
+      "rotation": "hadamard",
+      "N": 25000,
+      "NQ": 500,
+      "dim": 384,
+      "encoded_dim": 512,
+      "spearman": {
+        "1": {
+          "mean": 0.6293877099589452,
+          "std": 0.05070310912779418
+        },
+        "2": {
+          "mean": 0.8312956172918686,
+          "std": 0.02650568862537406
+        },
+        "3": {
+          "mean": 0.9067493646791448,
+          "std": 0.015682274972570062
+        },
+        "4": {
+          "mean": 0.9306437515915724,
+          "std": 0.012585432731816497
+        },
+        "5": {
+          "mean": 0.9369833206503574,
+          "std": 0.011426033458660268
+        },
+        "6": {
+          "mean": 0.938495107500203,
+          "std": 0.011338786058259968
+        },
+        "7": {
+          "mean": 0.9388369309087777,
+          "std": 0.011259153495338358
+        },
+        "8": {
+          "mean": 0.938882897156103,
+          "std": 0.011276412240364153
+        }
+      },
+      "balance": {
+        "1": 0.499459921875,
+        "2": 0.49993515625,
+        "3": 0.502270546875,
+        "4": 0.49959921875,
+        "5": 0.501369453125,
+        "6": 0.501972578125,
+        "7": 0.4987396875,
+        "8": 0.500003984375
+      },
+      "pruning": {
+        "1": {
+          "avg_survivors": 12500.0,
+          "pct_of_N": 50.0,
+          "topk_retained_pct": 99.95
+        },
+        "2": {
+          "avg_survivors": 6250.0,
+          "pct_of_N": 25.0,
+          "topk_retained_pct": 99.95
+        },
+        "3": {
+          "avg_survivors": 3125.0,
+          "pct_of_N": 12.5,
+          "topk_retained_pct": 99.95
+        },
+        "4": {
+          "avg_survivors": 1562.0,
+          "pct_of_N": 6.248,
+          "topk_retained_pct": 99.95
+        },
+        "5": {
+          "avg_survivors": 781.0,
+          "pct_of_N": 3.124,
+          "topk_retained_pct": 99.95
+        },
+        "6": {
+          "avg_survivors": 390.0,
+          "pct_of_N": 1.5599999999999998,
+          "topk_retained_pct": 99.95
+        },
+        "7": {
+          "avg_survivors": 195.0,
+          "pct_of_N": 0.7799999999999999,
+          "topk_retained_pct": 99.85
+        },
+        "8": {
+          "avg_survivors": 97.0,
+          "pct_of_N": 0.388,
+          "topk_retained_pct": 99.6
+        }
+      },
+      "early_exit": {
+        "definition": "first bit where full-corpus prefix top-K is stable through 8-bit prefix ranking",
+        "mean_bits": 6.135,
+        "median_bits": 6.0,
+        "distribution": {
+          "1": 0,
+          "2": 0,
+          "3": 2,
+          "4": 13,
+          "5": 58,
+          "6": 48,
+          "7": 41,
+          "8": 38
+        },
+        "oracle_full_true_topk_retention": {
+          "definition": "first beam bit where survivors contain all true top-K; 9 means never",
+          "mean_bits": 1.04,
+          "median_bits": 1.0,
+          "distribution": {
+            "1": 199,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 1
+          }
+        }
+      },
+      "final_beam_exact_recall_pct": 99.6
+    }
+  },
+  "opq_pq_baseline": {
+    "kind": "opq_pq_baseline",
+    "name": "faiss_opq_pq",
+    "N": 25000,
+    "NQ": 500,
+    "dim": 384,
+    "encoded_dim": 384,
+    "opq_m": 48,
+    "opq_bits": 8,
+    "opq_iter": 20,
+    "code_size_bytes": 48,
+    "spearman": {
+      "mean": 0.9134821898082731,
+      "std": 0.014776843681628484
+    },
+    "topk_retained_pct": 51.6,
+    "final_exact_recall_pct": 51.6,
+    "metric_note": "Approximate distance is inner product against PQ-decoded OPQ-space corpus vectors."
+  }
+}

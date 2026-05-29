@@ -1,0 +1,33 @@
+panel,dataset,series,depth,nprobe,x,y,x_metric,y_metric,source
+rotation_bge_25k,BGE-small 25k,Hadamard,1,,50.0,100.0,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,Hadamard,2,,25.0,100.0,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,Hadamard,3,,12.5,100.0,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,Hadamard,4,,6.248,100.0,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,Hadamard,5,,3.124,100.0,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,Hadamard,6,,1.5599999999999998,100.0,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,Hadamard,7,,0.7799999999999999,100.0,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,Hadamard,8,,0.388,99.95,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,PCA,1,,50.0,99.5,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,PCA,2,,25.0,99.4,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,PCA,3,,12.5,99.4,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,PCA,4,,6.248,98.95,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,PCA,5,,3.124,97.4,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,PCA,6,,1.5599999999999998,95.1,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,PCA,7,,0.7799999999999999,89.05000000000001,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+rotation_bge_25k,BGE-small 25k,PCA,8,,0.388,80.85000000000001,candidate_pct_of_corpus,beam_top10_retained_pct,experiments/results/python_reference/phase2a_bge_results.json
+latency_recall_bge_25k,BGE-small 25k,Rust direct prefix,1,,13.37868587199955,38.32,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/r5_turbovec_quality.csv
+latency_recall_bge_25k,BGE-small 25k,Rust direct prefix,2,,13.366110074000972,58.379999999999995,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/r5_turbovec_quality.csv
+latency_recall_bge_25k,BGE-small 25k,Rust direct prefix,3,,13.379024047999337,69.67999999999999,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/r5_turbovec_quality.csv
+latency_recall_bge_25k,BGE-small 25k,Rust direct prefix,4,,13.29119343399907,74.4,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/r5_turbovec_quality.csv
+latency_recall_bge_25k,BGE-small 25k,Rust direct prefix,5,,13.414759507999406,75.5,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/r5_turbovec_quality.csv
+latency_recall_bge_25k,BGE-small 25k,Rust direct prefix,6,,13.451154379999934,75.72000000000001,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/r5_turbovec_quality.csv
+latency_recall_bge_25k,BGE-small 25k,Rust direct prefix,7,,13.40403036799944,75.9,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/r5_turbovec_quality.csv
+latency_recall_bge_25k,BGE-small 25k,Rust direct prefix,8,,13.363429242001075,76.14000000000001,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/r5_turbovec_quality.csv
+latency_recall_bge_25k,BGE-small 25k,SAQ B=1,,128,29.66277,69.308,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/qps_bge_ivf4096_b1_caq_adj_seg_pca_th4_np128_sm4.csv
+latency_recall_bge_25k,BGE-small 25k,SAQ B=1,,32,13.952077,50.617999999999995,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/qps_bge_ivf4096_b1_caq_adj_seg_pca_th4_np32_sm4.csv
+latency_recall_bge_25k,BGE-small 25k,SAQ B=1,,512,92.20128,75.434,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/qps_bge_ivf4096_b1_caq_adj_seg_pca_th4_np512_sm4.csv
+latency_recall_bge_25k,BGE-small 25k,SAQ B=1,,8,10.062528,25.137999999999998,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/qps_bge_ivf4096_b1_caq_adj_seg_pca_th4_np8_sm4.csv
+latency_recall_bge_25k,BGE-small 25k,SAQ B=8,,128,30.903122,79.54,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/qps_bge_ivf4096_b8_caq_adj_seg_pca_th4_np128_sm4.csv
+latency_recall_bge_25k,BGE-small 25k,SAQ B=8,,32,14.25608,51.512,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/qps_bge_ivf4096_b8_caq_adj_seg_pca_th4_np32_sm4.csv
+latency_recall_bge_25k,BGE-small 25k,SAQ B=8,,512,95.81029,96.28,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/qps_bge_ivf4096_b8_caq_adj_seg_pca_th4_np512_sm4.csv
+latency_recall_bge_25k,BGE-small 25k,SAQ B=8,,8,10.067729,25.137999999999998,ms_per_query,direct_recall_at_10_pct,experiments/results/official_saq/qps_bge_ivf4096_b8_caq_adj_seg_pca_th4_np8_sm4.csv

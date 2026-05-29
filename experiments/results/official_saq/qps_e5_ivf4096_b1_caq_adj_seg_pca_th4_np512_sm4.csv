@@ -1,0 +1,2 @@
+nprobe,num_threads,QPS,avg_tm_ms,recall,ratio,bw_mbps,compute_kopps
+512,4,43.583443,91.77829,0.68196,1.0074233,0,698.4763

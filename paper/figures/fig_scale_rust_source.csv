@@ -1,0 +1,44 @@
+panel,dataset,depth,x,y,metric,fast_sec,dense_sec,source
+bge_25k_vs_1m,BGE-small 25k,1,1,38.32,direct_recall_at_10_pct,,,experiments/results/official_saq/r5_turbovec_quality.csv
+bge_25k_vs_1m,BGE-small 25k,2,2,58.379999999999995,direct_recall_at_10_pct,,,experiments/results/official_saq/r5_turbovec_quality.csv
+bge_25k_vs_1m,BGE-small 25k,3,3,69.67999999999999,direct_recall_at_10_pct,,,experiments/results/official_saq/r5_turbovec_quality.csv
+bge_25k_vs_1m,BGE-small 25k,4,4,74.4,direct_recall_at_10_pct,,,experiments/results/official_saq/r5_turbovec_quality.csv
+bge_25k_vs_1m,BGE-small 25k,5,5,75.5,direct_recall_at_10_pct,,,experiments/results/official_saq/r5_turbovec_quality.csv
+bge_25k_vs_1m,BGE-small 25k,6,6,75.72000000000001,direct_recall_at_10_pct,,,experiments/results/official_saq/r5_turbovec_quality.csv
+bge_25k_vs_1m,BGE-small 25k,7,7,75.9,direct_recall_at_10_pct,,,experiments/results/official_saq/r5_turbovec_quality.csv
+bge_25k_vs_1m,BGE-small 25k,8,8,76.14000000000001,direct_recall_at_10_pct,,,experiments/results/official_saq/r5_turbovec_quality.csv
+one_m_direct_recall,SIFT1M,1,1,16.72,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r1_sift1m_quality.csv
+one_m_direct_recall,SIFT1M,2,2,37.61999999999999,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r1_sift1m_quality.csv
+one_m_direct_recall,SIFT1M,3,3,56.10000000000001,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r1_sift1m_quality.csv
+one_m_direct_recall,SIFT1M,4,4,66.60000000000001,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r1_sift1m_quality.csv
+one_m_direct_recall,SIFT1M,5,5,69.96,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r1_sift1m_quality.csv
+one_m_direct_recall,SIFT1M,6,6,71.17999999999999,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r1_sift1m_quality.csv
+one_m_direct_recall,SIFT1M,7,7,71.52000000000001,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r1_sift1m_quality.csv
+one_m_direct_recall,SIFT1M,8,8,71.5,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r1_sift1m_quality.csv
+one_m_direct_recall,BGE@1M,1,1,54.55999999999999,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+bge_25k_vs_1m,BGE@1M,1,1,54.55999999999999,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+one_m_direct_recall,BGE@1M,2,2,70.46,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+bge_25k_vs_1m,BGE@1M,2,2,70.46,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+one_m_direct_recall,BGE@1M,3,3,79.47999999999999,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+bge_25k_vs_1m,BGE@1M,3,3,79.47999999999999,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+one_m_direct_recall,BGE@1M,4,4,83.54000000000002,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+bge_25k_vs_1m,BGE@1M,4,4,83.54000000000002,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+one_m_direct_recall,BGE@1M,5,5,84.8,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+bge_25k_vs_1m,BGE@1M,5,5,84.8,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+one_m_direct_recall,BGE@1M,6,6,84.92,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+bge_25k_vs_1m,BGE@1M,6,6,84.92,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+one_m_direct_recall,BGE@1M,7,7,85.06,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+bge_25k_vs_1m,BGE@1M,7,7,85.06,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+one_m_direct_recall,BGE@1M,8,8,84.98,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+bge_25k_vs_1m,BGE@1M,8,8,84.98,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r3_bge_1m_quality.csv
+one_m_direct_recall,GIST1M,1,1,18.640000000000004,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r2_gist1m_quality.csv
+one_m_direct_recall,GIST1M,2,2,52.34000000000001,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r2_gist1m_quality.csv
+one_m_direct_recall,GIST1M,3,3,66.75999999999999,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r2_gist1m_quality.csv
+one_m_direct_recall,GIST1M,4,4,72.52000000000001,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r2_gist1m_quality.csv
+one_m_direct_recall,GIST1M,5,5,73.97999999999999,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r2_gist1m_quality.csv
+one_m_direct_recall,GIST1M,6,6,74.2,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r2_gist1m_quality.csv
+one_m_direct_recall,GIST1M,7,7,74.42,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r2_gist1m_quality.csv
+one_m_direct_recall,GIST1M,8,8,74.26000000000002,direct_recall_at_10_pct,,,experiments/results/rust_acceleration/r2_gist1m_quality.csv
+rust_speedup_depth8,SIFT1M,8,SIFT1M,36.75463680880882,dense_prefix_sec_over_fast_search_sec,0.5835710830069729,21.44894320804451,experiments/results/rust_acceleration/r1_sift1m_speed.csv
+rust_speedup_depth8,BGE@1M,8,BGE@1M,58.16860096600476,dense_prefix_sec_over_fast_search_sec,1.635657375009032,95.14390116400318,experiments/results/rust_acceleration/r3_bge_1m_speed.csv
+rust_speedup_depth8,GIST1M,8,GIST1M,100.09432103705812,dense_prefix_sec_over_fast_search_sec,4.390685584003222,439.48269241800153,experiments/results/rust_acceleration/r2_gist1m_speed.csv

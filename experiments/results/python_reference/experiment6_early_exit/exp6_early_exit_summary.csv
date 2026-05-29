@@ -1,0 +1,16 @@
+dataset,rotation,definition,mean,median,p25,p75,p90,p99,compute_savings_pct,bimodal,early_peak,late_peak,count_bit_1,count_bit_2,count_bit_3,count_bit_4,count_bit_5,count_bit_6,count_bit_7,count_bit_8
+glove,hadamard,stability,5.192,5.0,4.0,6.0,7.0,8.0,35.099999999999994,False,4,5,0,2,42,110,161,102,55,28
+glove,hadamard,final_stable,4.91,5.0,4.0,6.0,7.0,8.0,38.625,False,4,5,2,22,80,117,95,93,60,31
+glove,hadamard,true_topk,1.0,1.0,1.0,1.0,1.0,1.0,87.5,False,1,5,500,0,0,0,0,0,0,0
+bge,hadamard,stability,5.882,6.0,5.0,7.0,8.0,8.0,26.475000000000005,False,4,6,0,1,7,56,131,151,99,55
+bge,hadamard,final_stable,5.664,6.0,5.0,7.0,8.0,8.0,29.200000000000003,False,4,5,1,0,27,86,125,110,87,64
+bge,hadamard,true_topk,1.0,1.0,1.0,1.0,1.0,1.0,87.5,False,1,5,500,0,0,0,0,0,0,0
+e5,hadamard,stability,6.464,6.5,6.0,7.0,8.0,8.0,19.199999999999996,False,4,6,0,0,1,19,85,145,142,108
+e5,hadamard,final_stable,6.216,6.0,5.0,7.0,8.0,8.0,22.299999999999997,False,4,6,0,0,3,43,110,133,109,102
+e5,hadamard,true_topk,1.07,1.0,1.0,1.0,1.0,1.0699999999999363,86.625,False,1,8,495,0,0,0,0,0,0,5
+bge,pca,stability,6.378,6.0,6.0,7.0,8.0,8.0,20.275,False,4,6,0,0,2,16,95,164,124,99
+bge,pca,final_stable,6.116,6.0,5.0,7.0,8.0,8.0,23.550000000000004,False,4,6,0,0,4,48,117,132,115,84
+bge,pca,true_topk,1.35,1.0,1.0,1.0,1.0,8.0,83.125,False,1,8,475,0,0,0,0,0,0,25
+e5,pca,stability,6.484,7.0,6.0,7.0,8.0,8.0,18.95,False,4,6,0,0,1,16,85,147,140,111
+e5,pca,final_stable,6.204,6.0,5.0,7.0,8.0,8.0,22.450000000000003,False,4,6,0,1,8,36,101,148,109,97
+e5,pca,true_topk,1.924,1.0,1.0,1.0,8.0,8.0,75.95,True,1,8,434,0,0,0,0,0,0,66
