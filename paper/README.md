@@ -52,3 +52,16 @@ Current figures:
 
 The paper source, compiled PDF, and paper figures are licensed under CC BY 4.0.
 See `../LICENSE-PAPER.md`.
+
+## How to Cite
+
+```bibtex
+@misc{bitplane-ann2026,
+  author       = {Anokhin, Oleksandr},
+  title        = {Bitplane-ANN: Resolution Capacity for Progressive Approximate Nearest-Neighbor Search},
+  year         = {2026},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.20517605},
+  url          = {https://doi.org/10.5281/zenodo.20517605}
+}
+```
