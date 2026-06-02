@@ -4,6 +4,8 @@ Canonical LaTeX source for:
 
 **Resolution Capacity: Beyond Reconstruction MSE for Progressive Approximate Nearest-Neighbor Search**
 
+DOI: `10.5281/zenodo.20517605`
+
 ## Compile
 
 ```bash

@@ -2,6 +2,8 @@
 
 Bitplane-ANN is a research artifact for progressive approximate nearest-neighbor search.
 
+DOI: `10.5281/zenodo.20517605`
+
 ## Timeline
 
 1. **Python reference phase.** The original experiments implemented Hadamard rotation, PCA rotation, Lloyd-Max scalar quantization, prefix bit-plane distances, deterministic beam pruning, early-exit diagnostics, Voronoi-local negative results, a portable CAQ-style baseline, and Marginal Bin Load / Resolution Capacity analysis.

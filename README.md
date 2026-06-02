@@ -7,7 +7,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2f80ed" alt="License: Apache-2.0"></a>
   <a href="LICENSE-PAPER.md"><img src="https://img.shields.io/badge/paper%20license-CC%20BY%204.0-8a2be2" alt="Paper license: CC BY 4.0"></a>
   <a href="paper/main.pdf"><img src="https://img.shields.io/badge/paper-PDF-b31b1b" alt="Paper PDF"></a>
-  <a href="paper/main.tex"><img src="https://img.shields.io/badge/Zenodo%20DOI-pending-6f42c1" alt="Zenodo DOI pending"></a>
+  <a href="https://doi.org/10.5281/zenodo.20517605"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.20517605.svg" alt="DOI: 10.5281/zenodo.20517605"></a>
   <a href="experiments/RUST_ACCELERATION_REPORT.md"><img src="https://img.shields.io/badge/scale-1M%20datasets-27a36b" alt="1M dataset experiments"></a>
 </p>
 
@@ -20,6 +20,8 @@ Production RAG systems degrade as corpora grow because the quantization objectiv
 `bitplane-ann` introduces **Resolution Capacity** as that objective. The artifact shows that Hadamard rotation preserves prefix capacity on isotropic and anisotropic embeddings, while PCA and reconstruction-optimized rotations can collapse early-bit partitions even when reconstruction error is low.
 
 This is the English repo+PDF research artifact for the June 2026 paper. It contains the canonical paper, compact public result summaries, Python reference experiments, official SAQ comparison notes, and R6 end-to-end beam+rerank evidence.
+
+DOI: `10.5281/zenodo.20517605`
 
 ## What Is In This Artifact
 
