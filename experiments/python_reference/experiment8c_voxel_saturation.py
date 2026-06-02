@@ -1,18 +1,22 @@
 """
-Experiment 8C: Fixed-Sketch Voxel Saturation
-============================================
+Experiment 8C: Fixed-Sketch Joint Prefix-Cell Load
+==================================================
 
-Resolution-capacity experiment for progressive search.
+Joint sketch diagnostic for progressive search. Experiment 8 defines the
+paper-facing marginal metrics R_b and eta_b; this script keeps a fixed subset
+of dimensions to inspect joint prefix-cell crowding that marginal metrics do
+not fully capture.
 
 Fixed N=25k, fixed codebook per dataset/rotation, and prefix_bits=1..8.
-The voxel is a joint sketch prefix cell over a fixed set of dimensions. The
-same sketch dimensions are used for Hadamard and PCA inside each dataset.
+The "voxel" here is an exact joint prefix cell over a fixed set of sampled
+dimensions. It is a diagnostic, not the representation stored by Bitplane-ANN.
+The same sketch dimensions are used for Hadamard and PCA inside each dataset.
 
 Default:
-    python3 experiments/experiment8c_voxel_saturation.py
+    uv run --extra experiments python experiments/python_reference/experiment8c_voxel_saturation.py
 
 Smoke:
-    python3 experiments/experiment8c_voxel_saturation.py --configs e5 --queries 50 --sketch-dims 12 --out-dir experiments/results/experiment8c_smoke
+    uv run --extra experiments python experiments/python_reference/experiment8c_voxel_saturation.py --configs e5 --queries 50 --sketch-dims 12 --out-dir experiments/results/python_reference/experiment8c_smoke
 """
 
 from __future__ import annotations
@@ -51,7 +55,7 @@ ROTATIONS = ["hadamard", "pca"]
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Fixed-sketch voxel saturation experiment.")
+    parser = argparse.ArgumentParser(description="Fixed-sketch joint prefix-cell load experiment.")
     parser.add_argument("--configs", default="bge,e5", help="Comma-separated datasets: bge,e5")
     parser.add_argument("--corpus-size", type=int, default=25_000)
     parser.add_argument("--queries", type=int, default=500)
@@ -61,9 +65,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sketch-dims", type=int, default=12)
     parser.add_argument("--codebook-sample", type=int, default=300_000)
     parser.add_argument("--bins", type=int, default=10)
-    parser.add_argument("--bge-cache", default="experiments/results/phase2a_bge_vectors.npy")
-    parser.add_argument("--e5-cache", default="experiments/results/phase2b_e5_vectors.npy")
-    parser.add_argument("--out-dir", default="experiments/results/experiment8_density")
+    parser.add_argument("--bge-cache", default="experiments/results/python_reference/phase2a_bge_vectors.npy")
+    parser.add_argument("--e5-cache", default="experiments/results/python_reference/phase2b_e5_vectors.npy")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference/experiment8_density")
     return parser.parse_args()
 
 
@@ -291,9 +295,11 @@ def run_dataset(dataset: str, args: argparse.Namespace) -> Dict[str, object]:
             "bins": args.bins,
         },
         "method_note": (
-            "Voxel is an exact joint prefix cell over fixed sketch dimensions. "
+            "Voxel means an exact joint prefix cell over fixed sketch dimensions; "
+            "this is a diagnostic, not the representation stored by Bitplane-ANN. "
             "The same sketch dimension ids are reused for Hadamard and PCA. "
-            "Points with zero_occupancy_pct > 50 are marked unstable because query voxels are too sparse."
+            "Points with zero_occupancy_pct > 50 are marked unstable because query prefix cells are too sparse. "
+            "This is a joint-sketch diagnostic, not the paper's marginal eta_b/R_b definition."
         ),
         "sketch_dims": sketch_dims.tolist(),
         "results": results,
@@ -364,23 +370,23 @@ def plot_payloads(path: Path, payloads: Dict[str, Dict[str, object]]) -> None:
                 ax_prec.annotate(str(bit), (x, y), textcoords="offset points", xytext=(4, 4), fontsize=7, color=color)
 
         ax_occ.axhline(50, color="#64748b", linestyle=":", alpha=0.5)
-        ax_occ.set_title(f"{dataset.upper()} occupancy / zero-rate")
+        ax_occ.set_title(f"{dataset.upper()} joint-sketch load / zero-rate")
         ax_occ.set_xlabel("Prefix bits")
-        ax_occ.set_ylabel("Mean occupancy / zero occupancy %")
+        ax_occ.set_ylabel("Mean joint load / zero occupancy %")
         ax_occ.set_xticks(list(BITS))
         ax_occ.grid(True, alpha=0.25)
         ax_occ.legend(fontsize=8)
 
-        ax_recall.set_title("True-neighbor recall inside query voxel")
-        ax_recall.set_xlabel("Mean query voxel occupancy")
-        ax_recall.set_ylabel("Neighbor recall in voxel")
+        ax_recall.set_title("True-neighbor recall inside query prefix cell")
+        ax_recall.set_xlabel("Mean query prefix-cell load")
+        ax_recall.set_ylabel("Neighbor recall in prefix cell")
         ax_recall.set_ylim(-0.02, 1.02)
         ax_recall.grid(True, alpha=0.25)
         ax_recall.legend(fontsize=8)
 
-        ax_prec.set_title("Voxel precision among non-empty query voxels")
-        ax_prec.set_xlabel("Mean query voxel occupancy")
-        ax_prec.set_ylabel("Voxel precision")
+        ax_prec.set_title("Prefix-cell precision among non-empty query cells")
+        ax_prec.set_xlabel("Mean query prefix-cell load")
+        ax_prec.set_ylabel("Prefix-cell precision")
         ax_prec.set_ylim(-0.02, 1.02)
         ax_prec.grid(True, alpha=0.25)
         ax_prec.legend(fontsize=8)

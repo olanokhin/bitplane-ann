@@ -4,11 +4,12 @@ Experiment 0-2: Progressive Bit-Plane Validation
 
 RQ1: Does prefix/MSB distance correlate with true cosine rank?
 RQ2: How aggressive is deterministic beam pruning per bit-plane?
-RQ3: Are global Hadamard + Lloyd-Max codes bit-balanced?
+RQ3: Are global Hadamard + Lloyd-Max codes bit-balanced, the prerequisite
+     for high Marginal Resolution Capacity eta_b?
 
 Usage:
-    python3 experiments/experiment0_bitplanes.py
-    python3 experiments/experiment0_bitplanes.py --corpus-size 1000 --queries 50 --sample-queries 5 --prune-queries 10
+    uv run --extra experiments python experiments/python_reference/experiment0_bitplanes.py
+    uv run --extra experiments python experiments/python_reference/experiment0_bitplanes.py --corpus-size 1000 --queries 50 --sample-queries 5 --prune-queries 10
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ BITS = range(1, 9)
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Progressive bit-plane validation over TurboQuant codes.")
+    parser = argparse.ArgumentParser(description="Progressive bit-plane validation over Hadamard Lloyd-Max scalar codes.")
     parser.add_argument("--dataset", default="olanokhin/glove-6b-200d-vectors")
     parser.add_argument("--split", default="train")
     parser.add_argument("--column", default="vector")
@@ -47,7 +48,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--codebook-sample", type=int, default=300_000)
-    parser.add_argument("--out-dir", default="experiments/results")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference")
     return parser.parse_args()
 
 

@@ -1,9 +1,10 @@
 """
-Experiment 5: Voronoi-local Hadamard TurboQuant
-===============================================
+Experiment 5: Voronoi-Local Hadamard Lloyd-Max
+==============================================
 
-Compares the existing global Hadamard bit-plane funnel with a Voronoi-local
-variant:
+Compares the global Hadamard bit-plane funnel with a Voronoi-local variant.
+The paper reports this as the Isotropy Paradox: after Hadamard rotation,
+local k-means cells do not improve the early-bit rank signal.
 
 1. Cluster corpus vectors with k-means.
 2. Encode residuals x - centroid inside each Voronoi cell.
@@ -12,10 +13,10 @@ variant:
    pruning inside those local cells.
 
 Default:
-    python3 experiments/experiment5_voronoi_tq.py
+    uv run --extra experiments python experiments/python_reference/experiment5_voronoi_tq.py
 
 Smoke, using a separate cache to avoid slicing a full E5 cache incorrectly:
-    python3 experiments/experiment5_voronoi_tq.py --corpus-size 1000 --queries 50 --coarse-k 20 --local-cache experiments/results/experiment5_smoke_e5_vectors.npy
+    uv run --extra experiments python experiments/python_reference/experiment5_voronoi_tq.py --corpus-size 1000 --queries 50 --coarse-k 20 --local-cache experiments/results/python_reference/experiment5_smoke_e5_vectors.npy
 """
 
 from __future__ import annotations
@@ -66,7 +67,7 @@ class VoronoiCell:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Voronoi-local Hadamard TurboQuant experiment.")
+    parser = argparse.ArgumentParser(description="Voronoi-local Hadamard Lloyd-Max experiment for the Isotropy Paradox.")
     parser.add_argument("--model", default="intfloat/e5-small-v2")
     parser.add_argument("--text-dataset", default="wikimedia/wikipedia")
     parser.add_argument("--text-config", default="20231101.en")
@@ -81,8 +82,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--max-sentence-len", type=int, default=220)
     parser.add_argument("--min-sentence-len", type=int, default=30)
-    parser.add_argument("--out-dir", default="experiments/results")
-    parser.add_argument("--local-cache", default="experiments/results/phase2b_e5_vectors.npy")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference")
+    parser.add_argument("--local-cache", default="experiments/results/python_reference/phase2b_e5_vectors.npy")
     parser.add_argument("--no-live-encode", action="store_true")
     parser.add_argument("--coarse-k", type=int, default=100)
     parser.add_argument("--probe-cells", type=int, default=4)
@@ -101,7 +102,7 @@ def require_faiss():
     except ImportError as exc:
         raise RuntimeError(
             "Faiss is required for k-means. Install dependencies with "
-            "`pip install -r requirements.txt` or install `faiss-cpu` directly."
+            "`uv sync --extra experiments --extra faiss` or install `faiss-cpu` directly."
         ) from exc
     return faiss
 
@@ -414,7 +415,7 @@ def write_summary_csv(global_result: Dict[str, object], local_result: Dict[str, 
 def plot_results(global_result: Dict[str, object], local_result: Dict[str, object], out_path: Path) -> None:
     bits = list(BITS)
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-    fig.suptitle("Experiment 5 - Global vs Voronoi-local Hadamard TQ", fontsize=14, fontweight="bold")
+    fig.suptitle("Experiment 5 - Global vs Voronoi-local Hadamard Lloyd-Max", fontsize=14, fontweight="bold")
 
     ax = axes[0, 0]
     ax.plot(bits, [global_result["spearman"][str(b)]["mean"] for b in bits], "o-", label="global_hadamard", linewidth=2)
@@ -473,7 +474,7 @@ def print_summary(global_result: Dict[str, object], local_result: Dict[str, obje
     verdict = "validated" if validated else "needs tuning"
 
     print("\n" + "=" * 104)
-    print("EXPERIMENT 5 SUMMARY - GLOBAL VS VORONOI-LOCAL HADAMARD TQ")
+    print("EXPERIMENT 5 SUMMARY - GLOBAL VS VORONOI-LOCAL HADAMARD LLOYD-MAX")
     print("=" * 104)
     print(
         f"{'Dataset':>10} {'Method':>18} {'Coarse k':>9} {'Bit1 rho':>10} {'Bit4 rho':>10} "

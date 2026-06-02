@@ -12,5 +12,9 @@ target/
 *.tar
 *.tar.gz
 *.zip
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.xdv
 experiments/data/
 experiments/**/model_cache/

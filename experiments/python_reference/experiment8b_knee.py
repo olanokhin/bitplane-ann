@@ -1,18 +1,18 @@
 """
-Experiment 8B: Recall Degradation Curve & Knee Detection
-=========================================================
+Experiment 8B: R_b Recall-Degradation Sweep
+===========================================
 
-The missing paper figure from Exp 8: controlled occupancy -> Recall@10 curves.
+Controlled Marginal Bin Load R_b -> Recall@10 curves.
 
-Instead of only binning queries by local occupancy, this script varies corpus
-size. Larger N increases vectors-per-cell pressure, so conditional occupancy
-becomes the x-axis and progressive-pruning recall becomes the y-axis.
+This script varies corpus size while holding rotation/codebook construction fixed.
+Larger N increases vectors-per-occupied-prefix-bin pressure, so R_b becomes the
+x-axis and progressive-pruning recall becomes the y-axis.
 
 Default:
-    python3 experiments/experiment8b_knee.py
+    uv run --extra experiments python experiments/python_reference/experiment8b_knee.py
 
 Smoke:
-    python3 experiments/experiment8b_knee.py --configs e5 --corpus-sizes 500,1000,2000 --queries 50 --out-dir experiments/results/experiment8b_smoke
+    uv run --extra experiments python experiments/python_reference/experiment8b_knee.py --configs e5 --corpus-sizes 500,1000,2000 --queries 50 --out-dir experiments/results/python_reference/experiment8b_smoke
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ DEFAULT_SIZES = [500, 1000, 2000, 3000, 5000, 8000, 12000, 16000, 20000, 25000]
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Recall degradation vs occupancy knee sweep.")
+    parser = argparse.ArgumentParser(description="Recall degradation vs Marginal Bin Load R_b sweep.")
     parser.add_argument("--configs", default="bge,e5", help="Comma-separated datasets: bge,e5")
     parser.add_argument("--corpus-sizes", default=",".join(str(n) for n in DEFAULT_SIZES))
     parser.add_argument("--queries", type=int, default=200)
@@ -62,9 +62,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--codebook-sample", type=int, default=300_000)
     parser.add_argument("--occupancy-dims", type=int, default=64)
-    parser.add_argument("--bge-cache", default="experiments/results/phase2a_bge_vectors.npy")
-    parser.add_argument("--e5-cache", default="experiments/results/phase2b_e5_vectors.npy")
-    parser.add_argument("--out-dir", default="experiments/results/experiment8_density")
+    parser.add_argument("--bge-cache", default="experiments/results/python_reference/phase2a_bge_vectors.npy")
+    parser.add_argument("--e5-cache", default="experiments/results/python_reference/phase2b_e5_vectors.npy")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference/experiment8_density")
     return parser.parse_args()
 
 
@@ -295,7 +295,7 @@ def run_sweep(dataset: str, vectors: np.ndarray, source: str, args: argparse.Nam
             "occupancy_dims": int(len(occ_dims)),
         },
         "method_note": (
-            "Corpus-size sweep creates controlled occupancy pressure. Rotation and scalar codebook "
+            "Corpus-size sweep creates controlled Marginal Bin Load R_b pressure. Rotation and scalar codebook "
             "are fitted once on the maximum corpus size, then prefix subsets vary N while keeping "
             "the quantizer fixed. "
             "Primary recall is fixed-candidate-budget Recall@K using top candidates by 8-bit prefix L1 distance. "
@@ -377,7 +377,7 @@ def plot_knee_curve(path: Path, payloads: Dict[str, Dict[str, object]]) -> None:
         )
         ax.axhline(0.95, color="#64748b", linestyle="--", alpha=0.45, linewidth=1)
         ax.set_title(dataset.upper())
-        ax.set_xlabel("Conditional mean occupancy\n(non-empty 8-bit scalar bins)")
+        ax.set_xlabel("Marginal Bin Load R_b\n(non-empty 8-bit scalar bins)")
         budget = payload["config"]["candidate_budget"]
         ax.set_ylabel(f"Recall@10 within fixed top-{budget} candidates")
         ax.set_ylim(0.35, 1.04)

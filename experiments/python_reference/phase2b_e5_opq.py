@@ -4,13 +4,14 @@ Phase 2B: E5 Reproducibility + Faiss OPQ Stress Test
 
 Runs the progressive bit-plane rotation validation on E5 embeddings and adds a
 real Faiss OPQ+PQ baseline to check whether optimized PQ rescues PCA-like
-structure as a competing approximation method.
+structure as a competing approximation method. The paper reports this as the
+equal-budget OPQ/PQ diagnostic against Hadamard Lloyd-Max scalar codes.
 
 Default:
-    python3 experiments/phase2b_e5_opq.py
+    uv run --extra experiments python experiments/python_reference/phase2b_e5_opq.py
 
 Smoke:
-    python3 experiments/phase2b_e5_opq.py --corpus-size 1000 --queries 50 --sample-queries 5 --prune-queries 10
+    uv run --extra experiments python experiments/python_reference/phase2b_e5_opq.py --corpus-size 1000 --queries 50 --sample-queries 5 --prune-queries 10
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ ROTATIONS = ["none", "random", "pca", "hadamard"]
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="E5 reproducibility and OPQ stress test.")
+    parser = argparse.ArgumentParser(description="E5 Resolution Capacity and equal-budget OPQ/PQ stress test.")
     parser.add_argument("--model", default="intfloat/e5-small-v2")
     parser.add_argument("--text-dataset", default="wikimedia/wikipedia")
     parser.add_argument("--text-config", default="20231101.en")
@@ -56,8 +57,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--max-sentence-len", type=int, default=220)
     parser.add_argument("--min-sentence-len", type=int, default=30)
-    parser.add_argument("--out-dir", default="experiments/results")
-    parser.add_argument("--local-cache", default="experiments/results/phase2b_e5_vectors.npy")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference")
+    parser.add_argument("--local-cache", default="experiments/results/python_reference/phase2b_e5_vectors.npy")
     parser.add_argument("--no-live-encode", action="store_true", help="Fail if the local E5 vector cache is unavailable.")
     parser.add_argument("--opq-m", type=int, default=48, help="Number of PQ/OPQ subquantizers. Must divide embedding dim.")
     parser.add_argument("--opq-bits", type=int, default=8, help="Bits per PQ subquantizer.")
@@ -376,7 +377,7 @@ def require_faiss():
     except ImportError as exc:
         raise RuntimeError(
             "Faiss is required for the OPQ baseline. Install dependencies with "
-            "`pip install -r requirements.txt` or install `faiss-cpu` directly."
+            "`uv sync --extra experiments --extra faiss` or install `faiss-cpu` directly."
         ) from exc
     return faiss
 

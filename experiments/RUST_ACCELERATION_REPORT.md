@@ -1,45 +1,37 @@
 # Rust-Backed Acceleration and Reviewer-Grade Validation Report
 
-Public artifact note: the method and metrics were first developed in the Python reference experiments (`EXPERIMENT_REPORT_PYTHON.md`). This report documents later Rust-backed acceleration and scale validation. The production Rust package is not vendored in this repository; only compact results and reproducibility context are included.
+Report start date: 2026-05-27.
 
-Дата начала журнала: 2026-05-27
+Public artifact note: the method and metrics were first developed in the Python reference experiments (`EXPERIMENT_REPORT_PYTHON.md`). This report documents later Rust-backed acceleration, 1M-scale validation, official SAQ artifact measurements, and the R6 end-to-end beam+rerank pipeline. The production Rust package is not vendored in this repository; only compact results and reproducibility context are included.
 
-Этот документ является вторым экспериментальным журналом проекта. Первый журнал
-`<local-path-redacted>`
-фиксировал чисто Python/research-ветку Progressive Bit-Plane Search. Этот журнал
-фиксирует перенос той же идеи на Rust-core `turbovec`: API, parity с исходной
-prefix-L1 метрикой, скорость SIMD byte-SAD пути и дальнейшие эксперименты на
-ядре, которое ближе к production implementation.
+Tracked compact artifacts are stored under:
 
-## Общий вывод на старте Rust-журнала
+- `experiments/results/rust_acceleration/`
+- `experiments/results/official_saq/`
 
-Rust-core path поднят и validated на реальном масштабе `25,000` corpus +
-`500` queries для GloVe, BGE и E5. Новый `search_prefix_l1()` не меняет
-исходную prefix-L1 метрику: для всех датасетов и всех depths `1..8` top-k
-совпадает с dense `prefix_scores()`, а score отличается только постоянным
-множителем `1 << (8 - depth)`.
+## Executive Summary
 
-Главный практический результат: streaming SIMD byte-SAD search сохраняет
-качество prefix-L1 и убирает необходимость материализовать dense `Q x N`
-score matrix. На финальном прогоне depth-8 ускорение составило `41-45x`
-против dense `prefix_scores()`.
+The Rust-backed phase validated that the prefix-L1 metric can be searched without materializing a dense `Q x N` score matrix. The fast path preserves the same prefix-L1 ranking as the dense Rust reference up to a constant score scale:
 
-XNOR/popcount в этом прогоне намеренно не тестировался: цель была сохранить
-исходное качество prefix-L1, а не проверить новый Hamming metric.
+```text
+fast_score = dense_prefix_score * (1 << (8 - depth))
+```
+
+At 25k scale, the Rust SIMD byte-SAD fast path was 41-45x faster than dense prefix-score materialization while preserving top-k parity.
+
+At 1M scale, direct prefix top-k is a coarse filter rather than a complete high-recall ANN engine. Depth-8 direct prefix recall reaches 71.5% on SIFT1M, 85.0% on BGE@1M, and 74.3% on GIST1M. However, the depth-8 beam contains all exact top-10 neighbors in the R1-R3 beam-retention diagnostics.
+
+R6 closes the prior caveat by measuring the full beam scan plus float32 rerank pipeline. At depth 8, the full pipeline reaches 99.80-99.94% Recall@10 at 2.87-15.10 ms/query across SIFT1M, BGE@1M, and GIST1M.
+
+HNSW remains the stronger complete high-recall ANN latency baseline. The Bitplane-ANN contribution is the compact graph-free candidate-generation path, the Resolution Capacity analysis, and the ability to operate from a single 8-bit-per-dimension storage layout.
 
 ---
 
-## Связь с первым Python-журналом
+## Relationship to the Python Journal
 
-Первый журнал доказал research-гипотезу: progressive MSB/prefix distance дает
-полезный ранговый сигнал, биты сбалансированы, а deterministic beam pruning
-сохраняет почти весь true Top-K при резком сокращении coverage.
+The Python journal established the research hypothesis: MSB/prefix distances carry useful rank signal, balanced bit-planes preserve true neighbors, and deterministic beam pruning can drastically reduce candidate count.
 
-Rust-журнал начинается не с новой гипотезы, а с production-oriented проверки:
-можно ли взять ту же prefix-L1 идею, реализовать ее через Rust SIMD byte-SAD и
-получить тот же ranking без dense матрицы.
-
-### Сравнение стартовых метрик
+The Rust journal checks whether the same prefix-L1 idea can be implemented efficiently enough to support 25k and 1M-scale validation.
 
 | Dataset | Source | Bit-1 rho | Bit-4 rho | Bit-8 rho | TopK@8 retained |
 |:---|:---|---:|---:|---:|---:|
@@ -50,42 +42,30 @@ Rust-журнал начинается не с новой гипотезы, а �
 | E5 | Python journal Hadamard | 0.6294 | 0.9306 | 0.9389 | 99.60% |
 | E5 | Rust-core final run | 0.6215 | 0.9326 | 0.9377 | 99.92% |
 
-Интерпретация:
-
-- Rust-core воспроизводит главный качественный вывод: prefix-L1 быстро
-  насыщается по Spearman к 4-8 битам и сохраняет почти весь true Top-10 в
-  deterministic beam.
-- Абсолютные rho не следует трактовать как byte-for-byte повтор старого Python
-  Hadamard pipeline: Rust-core использует текущий `turbovec` encoder,
-  calibration и internal rotation path. Сравнение показывает совместимость
-  narrative и качества, а parity claim проверяется относительно dense
-  `prefix_scores()` внутри самого Rust-core.
-- Сильнейший новый факт Rust-журнала: fast path дает тот же top-k, что dense
-  Rust prefix-L1, но за секунды вместо минут.
+The absolute rho values are not byte-for-byte repeats of the Python pipeline because the Rust backend uses its own encoder, calibration path, and rotation implementation. The compatibility claim is metric-level: the fast Rust search path preserves its dense Rust prefix-L1 reference.
 
 ---
 
-## Эксперимент R0: Final Prefix-L1 25k+500
+## R0: Final Prefix-L1 25k + 500
 
-**Цель:** финально проверить, что Rust SIMD byte-SAD top-k search сохраняет
-исходную prefix-L1 метрику и ускоряет поиск без materialized `Q x N` matrix.
+**Goal.** Verify that Rust SIMD byte-SAD top-k search preserves prefix-L1 ranking and avoids dense score materialization.
 
-**Конфигурация:**
+**Configuration.**
 
 - Datasets: GloVe, BGE, E5
-- Corpus: `25,000`
-- Queries: `500`
-- Top-k: `10`
-- Depths: `1..8`
-- Fast repeats: `3`
-- Metric: original prefix-L1, not XNOR/popcount
+- Corpus: 25,000
+- Queries: 500
+- Top-k: 10
+- Depths: 1..8
+- Fast repeats: 3
+- Metric: prefix-L1, not XNOR/popcount
 
-**Public compact artifacts:**
+**Artifacts.**
 
 - `experiments/results/rust_acceleration/final_prefix_l1_25k_500_speed.csv`
 - `experiments/results/rust_acceleration/final_prefix_l1_25k_500_quality.csv`
 
-### R0.1 Parity
+### Parity
 
 | Dataset | Depths | Top-k parity vs dense `prefix_scores()` | Scaled-score parity |
 |:---|:---:|:---:|:---:|
@@ -93,33 +73,17 @@ Rust-журнал начинается не с новой гипотезы, а �
 | BGE | 1..8 | true | true |
 | E5 | 1..8 | true | true |
 
-Вывод: `search_prefix_l1()` ranking identical / tie-equivalent к dense
-`prefix_scores()`. Score scale:
-
-```text
-fast_score = dense_prefix_score * (1 << (8 - depth))
-```
-
-Это означает, что SIMD path сохраняет исходную prefix-L1 метрику up to a
-constant scale, а не вводит новый ranking objective.
-
-### R0.2 Speed
+### Speed
 
 Depth-8 headline:
 
 | Dataset | Dim | Dense `prefix_scores()` | Fast `search_prefix_l1()` | Speedup |
 |:---|---:|---:|---:|---:|
-| GloVe | 200 | 56.436s | 1.241s | 45.5x |
-| BGE | 384 | 109.852s | 2.680s | 41.0x |
-| E5 | 384 | 109.485s | 2.669s | 41.0x |
+| GloVe | 200 | 56.436 s | 1.241 s | 45.5x |
+| BGE | 384 | 109.852 s | 2.680 s | 41.0x |
+| E5 | 384 | 109.485 s | 2.669 s | 41.0x |
 
-Результат объясняется двумя изменениями:
-
-- database codes unpacked/cache once into byte layout;
-- search streams top-k directly in Rust instead of materializing dense
-  `500 x 25,000` score matrix per depth.
-
-### R0.3 Quality Snapshot
+### Quality Snapshot
 
 | Dataset | Bit-1 rho | Bit-4 rho | Bit-8 rho | Bit-8 survivors | Bit-8 Top-10 retained |
 |:---|---:|---:|---:|---:|---:|
@@ -127,268 +91,134 @@ Depth-8 headline:
 | BGE | 0.6742 | 0.9355 | 0.9407 | 97 / 25,000 | 99.98% |
 | E5 | 0.6215 | 0.9326 | 0.9377 | 97 / 25,000 | 99.92% |
 
-Вывод: Rust-core result сохраняет основную research-картину первого журнала:
-ранние bits дают сильный ранговый сигнал, 4-8 bits почти насыщают Spearman,
-и даже beam `97` candidates на depth 8 сохраняет практически весь true Top-10.
-
 ---
 
-## Текущее состояние Rust-core ветки
+## R1: SIFT1M
 
-Validated:
+**Goal.** Validate Rust 8-bit prefix-L1 at 1M scale on SIFT1M.
 
-- `search_prefix_l1(queries, k, depth)` для 8-bit indexes.
-- `search_progressive_l1(queries, k, beam_schedule)` как progressive beam API.
-- Cached byte-code layout invalidated on `add` and `swap_remove`.
-- NEON byte abs-diff path on ARM.
-- AVX2 SAD path on x86_64.
-- Scalar fallback for non-SIMD platforms.
+**Configuration.**
 
-Preflight для R0:
+- Corpus: 1,000,000
+- Queries: 500
+- Dimension: 128
+- Top-k: 10
+- Exact baseline: normalized cosine/IP via FAISS `IndexFlatIP`
 
-- `maturin develop`
-- Rust `prefix_l1` test passed
-- Rust `progressive_l1` test passed
-- Python `test_index.py`: `31 passed`
-
-Known notes:
-
-- `experiments/results/` is git-ignored; final artifacts are present locally
-  but need force-add if they should enter version control.
-- Existing unrelated Rust warnings remain in `turbovec/src/search.rs` for
-  unused `n_groups`.
-
----
-
-## Next Rust-core directions
-
-1. Progressive beam benchmark:
-   - use `search_progressive_l1()` with schedules such as
-     `[(1, 12500), (2, 6250), ..., (8, 97)]`;
-   - compare runtime and retention against dense beam analysis.
-
-2. Streaming quality without dense matrix:
-   - replace dense `prefix_scores()`-based experiment scripts with top-k and
-     beam APIs where possible;
-   - keep dense path only as validation/reference.
-
-3. XNOR/popcount optional branch:
-   - test Hamming metric as a cheaper coarse filter;
-   - report separately because it changes the metric and may change quality.
-
-4. Report continuation:
-   - append each Rust-core experiment here as `R1`, `R2`, etc.;
-   - keep the first Python journal as the research baseline and this file as
-     the production/Rust validation log.
-
----
-
-## R1 — SIFT1M
-
-**Цель:** production-scale проверка Rust-core 8-bit prefix-L1 на SIFT1M с exact cosine/IP baseline.
-
-**Конфигурация:**
-
-- Dataset: SIFT1M
-- Corpus: `1000000`
-- Queries: `500`
-- Dim: `128`
-- Top-k: `10`
-- Depths: `1..8`
-- Primary quality: normalized exact cosine/IP via FAISS `IndexFlatIP`
-- TexMex `.ivecs` L2 groundtruth: diagnostic only, not primary
-
-**Public compact artifacts:**
+**Artifacts.**
 
 - `experiments/results/rust_acceleration/r1_sift1m_speed.csv`
 - `experiments/results/rust_acceleration/r1_sift1m_quality.csv`
 
-### R1.1 Storage Accounting
+| Depth | Top-k parity | Spearman | Direct Prefix Recall@10 | Beam width | Beam Recall@10 |
+|---:|:---:|---:|---:|---:|---:|
+| 1 | true | 0.9143 | 16.72% | 500,000 | 100.00% |
+| 4 | true | 0.9688 | 66.60% | 62,500 | 100.00% |
+| 8 | true | 0.9703 | 71.50% | 3,906 | 100.00% |
 
-| System | Bytes/vector | Note |
-|:---|---:|:---|
-| TurboVec 8-bit prefix codes | 128 | `d * 1 byte` |
-| FAISS `IndexFlatIP` float32 | 512 | exact brute-force baseline, not equal-storage compression |
-
-Future PQ/OPQ comparisons must use separate rows and explicit storage labels. Equal 8-bit-per-dim PQ/OPQ budget requires `M=d`.
-
-### R1.2 Parity And Quality
-
-| Depth | Top-k parity vs dense `prefix_scores()` | Scaled-score parity | Spearman | Prefix Top-10 retained | Beam width | Beam Top-10 retained |
-|---:|:---:|:---:|---:|---:|---:|---:|
-| 1 | True | True | 0.9143 | 16.72% | 500000 | 100.00% |
-| 4 | True | True | 0.9688 | 66.60% | 62500 | 100.00% |
-| 8 | True | True | 0.9703 | 71.50% | 3906 | 100.00% |
-
-### R1.3 Speed
-
-| Path | Median seconds |
-|:---|---:|
-| FAISS exact `IndexFlatIP.search(q, 10)` | 2.581 |
-| Rust `search_prefix_l1`, depth 1 | 0.604 |
-| Dense Rust `prefix_scores`, depth 1 | 21.405 |
-| Dense-vs-fast speedup, depth 1 | 35.4x |
-| Rust `search_prefix_l1`, depth 4 | 0.686 |
-| Dense Rust `prefix_scores`, depth 4 | 21.303 |
-| Dense-vs-fast speedup, depth 4 | 31.1x |
-| Rust `search_prefix_l1`, depth 8 | 0.584 |
-| Dense Rust `prefix_scores`, depth 8 | 21.449 |
-| Dense-vs-fast speedup, depth 8 | 36.8x |
-
-Вывод: FAISS exact baseline здесь используется для production credibility и exact cosine Top-K. Это не equal-storage comparison: FAISS Flat хранит `float32`, а TurboVec prefix codes хранят 8-bit-per-dim byte codes.
+Depth-8 prefix search median latency was 0.584 s for 500 queries, while dense `prefix_scores()` took 21.449 s.
 
 ---
 
-## R2 — GIST1M
+## R2: GIST1M
 
-**Цель:** проверить Rust-core 8-bit prefix-L1 на GIST1M как втором vision dataset с высокой размерностью.
+**Goal.** Validate Rust 8-bit prefix-L1 on a high-dimensional vision dataset.
 
-**Конфигурация:**
+**Configuration.**
 
-- Dataset: GIST1M
-- Corpus: `1000000`
-- Queries: `500`
-- Dim: `960`
-- Top-k: `10`
-- Depths: `1..8`
-- Spearman: over all candidates for sampled queries, not beam survivors
-- Primary quality: normalized exact cosine/IP via FAISS `IndexFlatIP`
-- TexMex `.ivecs` L2 groundtruth: diagnostic only, not primary
+- Corpus: 1,000,000
+- Queries: 500
+- Dimension: 960
+- Top-k: 10
+- Exact baseline: normalized cosine/IP via FAISS `IndexFlatIP`
 
-**Public compact artifacts:**
+**Artifacts.**
 
 - `experiments/results/rust_acceleration/r2_gist1m_speed.csv`
 - `experiments/results/rust_acceleration/r2_gist1m_quality.csv`
 
-### R2.1 Storage Accounting
+| Depth | Top-k parity | Spearman | Direct Prefix Recall@10 | Beam width | Beam Recall@10 |
+|---:|:---:|---:|---:|---:|---:|
+| 1 | true | 0.6840 | 18.64% | 500,000 | 100.00% |
+| 4 | true | 0.9900 | 72.52% | 62,500 | 100.00% |
+| 8 | true | 0.9908 | 74.26% | 3,906 | 100.00% |
 
-| System | Bytes/vector | Note |
-|:---|---:|:---|
-| TurboVec 8-bit prefix codes | 960 | `d * 1 byte` |
-| FAISS `IndexFlatIP` float32 | 3840 | exact brute-force baseline, not equal-storage compression |
-
-### R2.2 Parity And Quality
-
-| Depth | Top-k parity vs dense `prefix_scores()` | Scaled-score parity | Spearman | Prefix Top-10 retained | Beam width | Beam Top-10 retained |
-|---:|:---:|:---:|---:|---:|---:|---:|
-| 1 | True | True | 0.6840 | 18.64% | 500000 | 100.00% |
-| 4 | True | True | 0.9900 | 72.52% | 62500 | 100.00% |
-| 8 | True | True | 0.9908 | 74.26% | 3906 | 100.00% |
-
-### R2.3 Speed
-
-| Path | Median seconds |
-|:---|---:|
-| FAISS exact `IndexFlatIP.search(q, 10)` | 0.849 |
-| Rust `search_prefix_l1`, depth 1 | 4.606 |
-| Dense Rust `prefix_scores`, depth 1 | 448.100 |
-| Dense-vs-fast speedup, depth 1 | 97.3x |
-| Rust `search_prefix_l1`, depth 4 | 4.492 |
-| Dense Rust `prefix_scores`, depth 4 | 439.730 |
-| Dense-vs-fast speedup, depth 4 | 97.9x |
-| Rust `search_prefix_l1`, depth 8 | 4.391 |
-| Dense Rust `prefix_scores`, depth 8 | 439.483 |
-| Dense-vs-fast speedup, depth 8 | 100.1x |
+Depth-8 prefix search median latency was 4.391 s for 500 queries, while dense `prefix_scores()` took 439.483 s.
 
 ---
 
-## R3 — BGE@1M MS MARCO
+## R3: BGE@1M MS MARCO
 
-**Цель:** проверить prefix-L1 на RAG-like text embeddings, где R1/R2 vision datasets могут быть слишком благоприятными.
+**Goal.** Validate prefix-L1 on RAG-like text embeddings at 1M scale.
 
-**Конфигурация:**
+**Configuration.**
 
 - Dataset: MS MARCO passage stream embedded with `BAAI/bge-small-en-v1.5`
-- Corpus: `1000000`
-- Queries: `500`
-- Dim: `384`
-- Top-k: `10`
-- Depths: `1..8`
-- Spearman: over all candidates for sampled queries, not beam survivors
-- Primary quality: normalized exact cosine/IP via FAISS `IndexFlatIP`
+- Corpus: 1,000,000
+- Queries: 500
+- Dimension: 384
+- Top-k: 10
+- Exact baseline: normalized cosine/IP via FAISS `IndexFlatIP`
 
-### R3.1 Storage Accounting
+**Artifacts.**
 
-| System | Bytes/vector | Note |
-|:---|---:|:---|
-| TurboVec 8-bit prefix codes | 384 | `d * 1 byte` |
-| FAISS `IndexFlatIP` float32 | 1536 | exact brute-force baseline, not equal-storage compression |
+- `experiments/results/rust_acceleration/r3_bge_1m_speed.csv`
+- `experiments/results/rust_acceleration/r3_bge_1m_quality.csv`
 
-### R3.2 Parity And Quality
+| Depth | Top-k parity | Spearman | Direct Prefix Recall@10 | Beam width | Beam Recall@10 |
+|---:|:---:|---:|---:|---:|---:|
+| 1 | true | 0.7124 | 54.56% | 500,000 | 100.00% |
+| 4 | true | 0.9423 | 83.54% | 62,500 | 100.00% |
+| 8 | true | 0.9469 | 84.98% | 3,906 | 100.00% |
 
-| Depth | Top-k parity vs dense `prefix_scores()` | Scaled-score parity | Spearman | Prefix Top-10 retained | Beam width | Beam Top-10 retained |
-|---:|:---:|:---:|---:|---:|---:|---:|
-| 1 | True | True | 0.7124 | 54.56% | 500000 | 100.00% |
-| 4 | True | True | 0.9423 | 83.54% | 62500 | 100.00% |
-| 8 | True | True | 0.9469 | 84.98% | 3906 | 100.00% |
-
-### R3.3 Speed
-
-| Path | Median seconds |
-|:---|---:|
-| FAISS exact `IndexFlatIP.search(q, 10)` | 0.374 |
-| Rust `search_prefix_l1`, depth 1 | 1.669 |
-| Dense Rust `prefix_scores`, depth 1 | 95.104 |
-| Dense-vs-fast speedup, depth 1 | 57.0x |
-| Rust `search_prefix_l1`, depth 4 | 1.655 |
-| Dense Rust `prefix_scores`, depth 4 | 95.515 |
-| Dense-vs-fast speedup, depth 4 | 57.7x |
-| Rust `search_prefix_l1`, depth 8 | 1.636 |
-| Dense Rust `prefix_scores`, depth 8 | 95.144 |
-| Dense-vs-fast speedup, depth 8 | 58.2x |
+Depth-8 prefix search median latency was 1.636 s for 500 queries, while dense `prefix_scores()` took 95.144 s.
 
 ---
 
-## R4 — FAISS ANN/Compression Baselines
+## R4: FAISS ANN and Compression Baselines
 
-**Цель:** добавить честный small-sweep baseline для FAISS HNSW и IVFPQ на тех же SIFT1M, BGE@1M и GIST1M задачах.
+**Goal.** Compare against complete FAISS Flat, HNSW, and IVFPQ baselines on the same 1M tasks.
 
-**Конфигурация:**
+**Configuration.**
 
 - Exact ground truth: FAISS `IndexFlatIP`, normalized cosine/IP, `k=10`
 - HNSW: `M=32`, `efConstruction=200`, `efSearch in [16, 32, 64, 128, 256]`
 - IVFPQ: `nlist=1024`, `M_pq=dim//4`, `nbits=8`, `nprobe in [8, 16, 32, 64, 128]`
-- IVFPQ storage rows report PQ code bytes only and exclude coarse centroid/codebook/list overhead.
-- Turbovec beam rows are pruning-retention upper bounds reused from R1/R2/R3, not end-to-end rerank latency.
+- IVFPQ storage rows report PQ code bytes only and exclude centroid/codebook/list overhead.
 
-Public compact artifact:
+**Artifact.**
 
 - `experiments/results/rust_acceleration/r4_ann_recall.csv`
 
-### R4.1 Best Sweep Points
-
-| Dataset | Exact Flat ms/query | Best HNSW recall / ms/query | Best IVFPQ recall / ms/query | Best Turbovec prefix recall / ms/query | Beam upper-bound |
+| Dataset | Exact Flat ms/query | Best HNSW recall / ms/query | Best IVFPQ recall / ms/query | Best direct prefix recall / ms/query | Beam upper-bound |
 |:---|---:|:---|:---|:---|:---|
-| SIFT1M | 5.293 | 99.76% / 0.154 | 44.50% / 0.155 | 71.52% / 1.185 | 100.00% at depth 8 beam 3906 |
-| BGE@1M | 1.038 | 99.64% / 0.277 | 78.68% / 0.520 | 85.06% / 3.323 | 100.00% at depth 8 beam 3906 |
-| GIST1M | 2.256 | 97.00% / 0.980 | 56.62% / 3.295 | 74.42% / 8.307 | 100.00% at depth 8 beam 3906 |
+| SIFT1M | 5.293 | 99.76% / 0.154 | 44.50% / 0.155 | 71.52% / 1.185 | 100.00% at depth 8 beam 3,906 |
+| BGE@1M | 1.038 | 99.64% / 0.277 | 78.68% / 0.520 | 85.06% / 3.323 | 100.00% at depth 8 beam 3,906 |
+| GIST1M | 2.256 | 97.00% / 0.980 | 56.62% / 3.295 | 74.42% / 8.307 | 100.00% at depth 8 beam 3,906 |
 
-### R4.2 Interpretation
-
-HNSW is the strong high-recall speed baseline across all three datasets. IVFPQ gives an explicit compressed FAISS baseline under the planned `dim//4` PQ-code budget, but its recall is materially lower on SIFT and GIST in this configuration. Turbovec prefix top-k is not competitive as a standalone ANN top-k search path, while the beam-retention rows remain strong pruning evidence and should be treated as a separate candidate-generation story until an end-to-end beam plus rerank path is implemented.
+**Conclusion.** HNSW is the strong high-recall speed baseline. IVFPQ is the compressed FAISS baseline. Direct prefix top-k is not competitive as a standalone ANN search path, while beam retention remains strong candidate-generation evidence.
 
 ---
 
-## R5 — Official SAQ Artifact vs Rust TurboVec
+## R5: Official SAQ Artifact vs Rust Direct Prefix
 
-**Цель:** закрыть closest-prior-work gap: сравнить текущий Rust-backed `search_prefix_l1()` с официальным `howarlii/SAQ` C++ artifact на AVX-512 VM, а не с portable Python CAQ/SAQ-style reimplementation.
+**Goal.** Compare against the official `howarlii/SAQ` C++ artifact on AVX-512 hardware.
 
-**Конфигурация:**
+**Configuration.**
 
-- Machine: Azure `Standard_D4ds_v5`, AVX-512 VBMI present.
-- SAQ commit: `2163ebc`.
-- Datasets: BGE/E5 cached Finding-5 vectors, `25000` corpus + `500` queries, dim `384`.
-- SAQ preprocessing: official IVF/PCA scripts, `K=4096`, `B in {1, 8}`, `nprobe in {8, 32, 128, 512}`, `4` threads.
-- TurboVec: current Rust-backed Python binding, 8-bit direct prefix search via `search_prefix_l1`, `5` repeats.
-- Important metric note: TurboVec rows here are **direct prefix top-10** vs exact top-10. They are not the older beam-retention metric from Finding 5 / R1-R3.
+- Machine: Azure `Standard_D4ds_v5`, AVX-512 VBMI present
+- SAQ commit: `2163ebc`
+- Datasets: BGE/E5 cached 25k corpus + 500 queries, dimension 384
+- SAQ preprocessing: official IVF/PCA scripts, `K=4096`, `B in {1, 8}`, `nprobe in {8, 32, 128, 512}`, 4 threads
+- Rust rows: 8-bit direct prefix top-10 via `search_prefix_l1`, 5 repeats
 
-Public compact artifacts:
+**Artifacts.**
 
 - `experiments/results/official_saq/r5_saq_manifest.csv`
 - `experiments/results/official_saq/r5_turbovec_quality.csv`
 - `experiments/results/official_saq/qps_*_ivf4096_*.csv`
 
-### R5.1 Official SAQ Sweep
+### Official SAQ Sweep
 
 | Dataset | B | nprobe | Recall@10 | ms/query |
 |:---|---:|---:|---:|---:|
@@ -409,7 +239,7 @@ Public compact artifacts:
 | E5 | 8 | 128 | 71.45% | 30.98 |
 | E5 | 8 | 512 | 93.29% | 96.29 |
 
-### R5.2 Rust TurboVec Direct Prefix Top-10
+### Rust Direct Prefix Top-10
 
 | Dataset | Depth | Spearman rho | Direct Recall@10 | ms/query |
 |:---|---:|---:|---:|---:|
@@ -418,8 +248,53 @@ Public compact artifacts:
 | E5 | 1 | 0.6187 | 32.52% | 13.55 |
 | E5 | 8 | 0.9368 | 70.86% | 13.42 |
 
-### R5.3 Interpretation
+**Conclusion.** SAQ reaches the higher direct-retrieval recall regime with `B=8,nprobe=512`. Rust direct prefix is lower-latency but does not reach high recall without beam+rerank. The paper-safe statement is that the methods occupy different operating regimes.
 
-Official SAQ needs large `nprobe` under `K=4096` on the 25k corpora. The high-recall SAQ points are `B=8,nprobe=512`: BGE reaches `96.28%` at `95.81 ms/query`, and E5 reaches `93.29%` at `96.29 ms/query`. At the latency-nearby `nprobe=32` points, SAQ recall is roughly `51.51%` on BGE and `42.15%` on E5.
+---
 
-Rust TurboVec direct prefix top-10 is much faster than high-recall SAQ but does not match the old beam-retention headline: BGE depth-8 direct recall is `76.14%`, E5 depth-8 direct recall is `70.86%`. The paper-safe statement is therefore not "direct prefix top-10 beats official SAQ at high recall"; it is "the Rust prefix metric has stronger early rank correlation and low-latency direct prefix retrieval, while high-recall operation still needs the beam-retention plus rerank path to be evaluated end-to-end."
+## R6: End-to-End Beam+Rerank Pipeline
+
+**Source.**
+
+- Source workspace: `bitplane-infer`
+- Source branch: `codex/turbovec-foundation`
+- Source commit: `ab9980f`
+- Generated at: `2026-06-02 19:48:24 UTC`
+
+**Goal.** Measure the full pipeline: Rust prefix-L1 beam scan followed by float32 rerank of beam survivors.
+
+**Configuration.**
+
+- Command source: `experiments/r6_beam_rerank_pipeline.py --datasets sift,bge,gist --depths 4,6,8 --repeats 5 --query-batch-size 50`
+- Corpus: 1,000,000
+- Queries: 500
+- Top-k: 10
+- Depths: 4, 6, 8
+- Repeats: 5
+- Rerank chunk size: 65,536
+
+**Artifacts copied into this repository.**
+
+- `experiments/results/rust_acceleration/r6_results.json`
+- `experiments/results/rust_acceleration/r6_pipeline_latency.csv`
+- `experiments/results/rust_acceleration/r6_recall_vs_depth.csv`
+- `experiments/results/rust_acceleration/r6_pareto.csv`
+- `experiments/results/rust_acceleration/r6_journal.md`
+
+| Dataset | Depth | Beam width | Recall@10 | Scan ms/q | Rerank ms/q | Total ms/q | HNSW best from R4 |
+|:---|---:|---:|---:|---:|---:|---:|:---|
+| sift1m | 4 | 62,500 | 99.92% | 4.135 | 8.658 | 12.847 | 99.76% / 0.154 ms |
+| sift1m | 6 | 15,625 | 99.92% | 2.277 | 3.101 | 5.432 | 99.76% / 0.154 ms |
+| sift1m | 8 | 3,906 | 99.94% | 1.707 | 1.154 | 2.867 | 99.76% / 0.154 ms |
+| bge_msmarco_1m | 4 | 62,500 | 99.76% | 8.104 | 10.584 | 18.607 | 99.64% / 0.277 ms |
+| bge_msmarco_1m | 6 | 15,625 | 99.80% | 5.621 | 3.668 | 9.338 | 99.64% / 0.277 ms |
+| bge_msmarco_1m | 8 | 3,906 | 99.80% | 4.512 | 1.087 | 5.599 | 99.64% / 0.277 ms |
+| gist1m | 4 | 62,500 | 99.84% | 16.746 | 15.319 | 32.151 | 97.00% / 0.980 ms |
+| gist1m | 6 | 15,625 | 99.88% | 15.574 | 7.028 | 22.602 | 97.00% / 0.980 ms |
+| gist1m | 8 | 3,906 | 99.84% | 12.374 | 2.804 | 15.104 | 97.00% / 0.980 ms |
+
+**Conclusion.** R6 closes the previous "beam retention only" caveat: the measured full pipeline reaches high recall after float32 rerank. It is still slower than HNSW, but it operates from compact 8-bit-per-dimension codes without graph storage.
+
+## Reproducibility Notes
+
+This repository archives compact R0-R6 result artifacts. Re-running R6 requires the external `bitplane-infer` workspace, its Rust/Python backend, and local 1M datasets. Those implementation and data directories are intentionally not vendored into this Zenodo artifact.

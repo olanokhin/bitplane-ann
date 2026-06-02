@@ -1,21 +1,23 @@
 """
-Experiment 8: Information Density & Resolution Capacity
+Experiment 8: Marginal Bin Load and Resolution Capacity
 =======================================================
 
 SAQ/CAQ-style quantizers optimize reconstruction fidelity. This experiment
-measures a search-oriented objective instead: how much candidate ambiguity
-remains inside quantized cells as prefix bits increase.
+measures search-oriented capacity diagnostics instead: how uniformly each
+rotation uses scalar prefix bins and how much candidate ambiguity remains as
+more bits are read.
 
 The script reports two complementary views:
-  1. Marginal 1D occupancy uniformity across scalar quantization bins.
+  1. Marginal Bin Load R_b and Marginal Resolution Capacity eta_b across
+     scalar prefix bins.
   2. Joint sketch occupancy across sampled dimensions, which is a tractable
-     proxy for high-dimensional cell crowding.
+     diagnostic for high-dimensional prefix-cell crowding.
 
 Default:
-    python3 experiments/experiment8_density.py
+    uv run --extra experiments python experiments/python_reference/experiment8_density.py
 
 Smoke:
-    python3 experiments/experiment8_density.py --configs e5 --corpus-size 1000 --queries 50 --prune-queries 25 --codebook-sample 50000
+    uv run --extra experiments python experiments/python_reference/experiment8_density.py --configs e5 --corpus-size 1000 --queries 50 --prune-queries 25 --codebook-sample 50000
 """
 
 from __future__ import annotations
@@ -56,7 +58,7 @@ ROTATIONS = ["none", "random", "pca", "hadamard"]
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Information-density and resolution-capacity experiment.")
+    parser = argparse.ArgumentParser(description="Marginal Bin Load and Resolution Capacity experiment.")
     parser.add_argument("--configs", default="glove,bge,e5", help="Comma-separated datasets: glove,bge,e5")
     parser.add_argument("--corpus-size", type=int, default=25_000)
     parser.add_argument("--queries", type=int, default=500)
@@ -68,10 +70,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--local-dims", type=int, default=32)
     parser.add_argument("--local-radius", type=int, default=1)
     parser.add_argument("--bins", type=int, default=10)
-    parser.add_argument("--glove-cache", default="experiments/results/experiment6_glove_vectors.npy")
-    parser.add_argument("--bge-cache", default="experiments/results/phase2a_bge_vectors.npy")
-    parser.add_argument("--e5-cache", default="experiments/results/phase2b_e5_vectors.npy")
-    parser.add_argument("--out-dir", default="experiments/results/experiment8_density")
+    parser.add_argument("--glove-cache", default="experiments/results/python_reference/experiment6_glove_vectors.npy")
+    parser.add_argument("--bge-cache", default="experiments/results/python_reference/phase2a_bge_vectors.npy")
+    parser.add_argument("--e5-cache", default="experiments/results/python_reference/phase2b_e5_vectors.npy")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference/experiment8_density")
     return parser.parse_args()
 
 
@@ -142,7 +144,9 @@ def prepare_rotations(corpus: np.ndarray, queries: np.ndarray, seed: int) -> Dic
 
 def marginal_occupancy_metrics(codes: np.ndarray, prefix_bits: int) -> Dict[str, object]:
     prefixes = prefix_codes(codes, prefix_bits)
+    corpus_size = int(codes.shape[0])
     n_levels = 2**prefix_bits
+    r_uniform = corpus_size / n_levels
     per_dim = []
     for dim in range(prefixes.shape[1]):
         counts = np.bincount(prefixes[:, dim].astype(np.int32), minlength=n_levels)
@@ -157,10 +161,15 @@ def marginal_occupancy_metrics(codes: np.ndarray, prefix_bits: int) -> Dict[str,
                 "gini": gini(counts),
             }
         )
+    r_b = float(np.mean([m["conditional_mean"] for m in per_dim]))
+    eta_b = float(r_uniform / r_b) if r_b > 0 else 0.0
     return {
         "prefix_bits": prefix_bits,
         "max_occupancy": float(np.mean([m["max_occupancy"] for m in per_dim])),
-        "conditional_mean": float(np.mean([m["conditional_mean"] for m in per_dim])),
+        "conditional_mean": r_b,
+        "r_uniform": r_uniform,
+        "r_b": r_b,
+        "eta_b": eta_b,
         "empty_ratio": float(np.mean([m["empty_ratio"] for m in per_dim])),
         "overflow_ratio": float(np.mean([m["overflow_ratio"] for m in per_dim])),
         "gini": float(np.mean([m["gini"] for m in per_dim])),
@@ -298,8 +307,10 @@ def run_rotation(
     marginal = {str(bits): marginal_occupancy_metrics(codes_c, bits) for bits in BITS}
     joint = {str(bits): joint_sketch_occupancy(codes_c, dims, bits) for bits in BITS}
     print(
-        "  bit8 marginal: "
-        f"cond_mean={marginal['8']['conditional_mean']:.2f}, "
+        "  bit8 marginal capacity: "
+        f"R_b={marginal['8']['r_b']:.2f}, "
+        f"R_uniform={marginal['8']['r_uniform']:.2f}, "
+        f"eta_b={marginal['8']['eta_b']:.3f}, "
         f"max={marginal['8']['max_occupancy']:.1f}, "
         f"gini={marginal['8']['gini']:.4f}"
     )
@@ -356,6 +367,9 @@ def save_summary_csv(path: Path, dataset: str, results: Dict[str, object]) -> No
                 "dataset": dataset,
                 "rotation": rotation,
                 "encoded_dim": result["encoded_dim"],
+                "r_uniform_bit8": m8["r_uniform"],
+                "r_b_bit8": m8["r_b"],
+                "eta_b_bit8": m8["eta_b"],
                 "marginal_bit8_max_occupancy": m8["max_occupancy"],
                 "marginal_bit8_conditional_mean": m8["conditional_mean"],
                 "marginal_bit8_empty_ratio": m8["empty_ratio"],
@@ -391,7 +405,7 @@ def plot_dataset(path: Path, dataset: str, results: Dict[str, object]) -> None:
         ax.bar(x + idx * width, values, width, label=rotation, color=colors[rotation], alpha=0.85)
     ax.set_xticks(x + width * 1.5)
     ax.set_xticklabels(labels)
-    ax.set_title("Marginal 8-bit occupancy\n(Gini scaled x1000)")
+    ax.set_title("Marginal 8-bit capacity\n(R_b aliases conditional mean)")
     ax.grid(axis="y", alpha=0.25)
     ax.legend(fontsize=8)
 
@@ -406,7 +420,7 @@ def plot_dataset(path: Path, dataset: str, results: Dict[str, object]) -> None:
         ax.plot(occ, rec, "o-", color=colors[rotation], label=rotation, linewidth=2)
         for o, r, b in zip(occ, rec, bits):
             ax.text(o, r, str(b), fontsize=7, color=colors[rotation])
-    ax.set_xlabel("Joint sketch conditional occupancy")
+    ax.set_xlabel("Joint sketch conditional load")
     ax.set_ylabel("Recall@10 after prefix pruning")
     ax.set_title("Resolution curve by bit depth")
     ax.set_ylim(0, 1.05)
@@ -419,7 +433,7 @@ def plot_dataset(path: Path, dataset: str, results: Dict[str, object]) -> None:
             continue
         raw = np.asarray(results[rotation]["raw_local_occupancies"], dtype=np.float32)
         ax.hist(raw, bins=30, density=True, alpha=0.55, color=colors[rotation], label=rotation)
-    ax.set_xlabel("Per-query local marginal occupancy")
+    ax.set_xlabel("Per-query local marginal load")
     ax.set_ylabel("Density")
     ax.set_title("Local occupancy distribution")
     ax.grid(axis="y", alpha=0.25)
@@ -456,9 +470,9 @@ def run_dataset(dataset: str, args: argparse.Namespace) -> Dict[str, object]:
             "local_radius": args.local_radius,
         },
         "objective_note": (
-            "Occupancy/resolution metrics measure candidate ambiguity for search, "
-            "not reconstruction MSE. Joint sketch occupancy is a tractable proxy for "
-            "high-dimensional cell crowding; marginal metrics diagnose per-coordinate uniformity."
+            "Marginal Bin Load R_b and Marginal Resolution Capacity eta_b measure search capacity, "
+            "not reconstruction MSE. Joint sketch occupancy is a tractable diagnostic for "
+            "high-dimensional prefix-cell crowding; marginal metrics diagnose per-coordinate prefix-bin load."
         ),
         "results": all_results,
     }
@@ -485,6 +499,9 @@ def main() -> None:
                 {
                     "dataset": dataset,
                     "rotation": rotation,
+                    "r_uniform_bit8": m8["r_uniform"],
+                    "r_b_bit8": m8["r_b"],
+                    "eta_b_bit8": m8["eta_b"],
                     "marginal_bit8_conditional_mean": m8["conditional_mean"],
                     "marginal_bit8_max_occupancy": m8["max_occupancy"],
                     "marginal_bit8_gini": m8["gini"],
@@ -502,14 +519,14 @@ def main() -> None:
     print("\n" + "=" * 78)
     print("EXPERIMENT 8 HEADLINE TABLE")
     print("=" * 78)
-    print(f"{'Dataset':>8} {'Rotation':>10} {'m8_cond':>9} {'m8_max':>9} {'m8_gini':>8} {'j1_cond':>9} {'j1_max':>8} {'recall8':>8}")
+    print(f"{'Dataset':>8} {'Rotation':>10} {'R_b@8':>9} {'eta_b@8':>8} {'m8_max':>9} {'j1_cond':>9} {'j1_max':>8} {'recall8':>8}")
     print("-" * 78)
     for row in summary_rows:
         print(
             f"{row['dataset']:>8} {row['rotation']:>10} "
-            f"{row['marginal_bit8_conditional_mean']:>9.2f} "
+            f"{row['r_b_bit8']:>9.2f} "
+            f"{row['eta_b_bit8']:>8.3f} "
             f"{row['marginal_bit8_max_occupancy']:>9.1f} "
-            f"{row['marginal_bit8_gini']:>8.4f} "
             f"{row['joint_bit1_conditional_mean']:>9.2f} "
             f"{row['joint_bit1_max_occupancy']:>8} "
             f"{row['final_recall_mean']:>8.3f}"

@@ -1,8 +1,8 @@
 # paper/
 
-LaTeX source for:
-**Resolution Capacity: Why Hadamard Rotation Outperforms PCA
-for Progressive Approximate Nearest-Neighbor Search**
+Canonical LaTeX source for:
+
+**Resolution Capacity: Beyond Reconstruction MSE for Progressive Approximate Nearest-Neighbor Search**
 
 ## Compile
 
@@ -11,26 +11,26 @@ tectonic main.tex
 ```
 
 Or with a standard LaTeX installation:
+
 ```bash
 pdflatex main.tex
-pdflatex main.tex   # second pass for references
+pdflatex main.tex
 ```
 
-## Requirements
+Or with `latexmk`:
 
-Standard LaTeX packages (all included in TeX Live / MiKTeX):
-- amsmath, amssymb, amsthm
-- array, booktabs, caption, enumitem, geometry, graphicx, hyperref
-- inputenc, fontenc, lmodern, mathtools, microtype, multirow, parskip
-- algorithm, algpseudocode
-- natbib, subcaption, xcolor
+```bash
+latexmk -pdf main.tex
+```
 
 ## Structure
 
 ```text
 paper/
-├── main.tex        <- full paper (single file, arXiv ready)
-└── README.md       <- this file
+├── main.tex        <- canonical paper source
+├── main.pdf        <- compiled paper PDF
+├── make_figures.py <- rebuilds figure PDFs from compact result artifacts
+└── figures/        <- generated figures and source CSVs
 ```
 
 ## Figures
@@ -38,9 +38,15 @@ paper/
 Generated with:
 
 ```bash
-uv run paper/make_figures.py
+uv run python paper/make_figures.py
 ```
 
 Current figures:
-- `figures/fig_recall_curves.pdf` - 25k BGE Hadamard/PCA pruning and SAQ/Rust direct recall
-- `figures/fig_scale_rust.pdf`    - 25k-to-1M scaling and Rust fast-path speedup
+
+- `figures/fig_recall_curves.pdf` - BGE 25k Hadamard/PCA pruning and official SAQ/direct-prefix diagnostic.
+- `figures/fig_scale_rust.pdf` - 25k-to-1M direct-prefix scaling and Rust fast-path speedup.
+
+## License
+
+The paper source, compiled PDF, and paper figures are licensed under CC BY 4.0.
+See `../LICENSE-PAPER.md`.

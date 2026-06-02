@@ -4,7 +4,8 @@ Experiment 6B: Soft Overlap Early Exit + Oracle Gap Narrative
 
 Follow-up to Experiment 6. Exact top-K set stability did not produce a
 bimodal practical early-exit distribution, so this experiment tests softer
-overlap-based stopping rules:
+overlap-based stopping rules. The paper summarizes this as the Oracle Gap:
+optimal oracle exit is much earlier than practical confidence-based exit.
 
     prev_overlap@tau:
         exit at bit b when TopK_b overlaps TopK_(b-1) by at least tau.
@@ -15,10 +16,10 @@ overlap-based stopping rules:
         prefix ranking, but it shows whether a softer stability notion exists.
 
 Default:
-    python3 experiments/experiment6b_soft_exit.py
+    uv run --extra experiments python experiments/python_reference/experiment6b_soft_exit.py
 
 Smoke:
-    python3 experiments/experiment6b_soft_exit.py --corpus-size 1000 --queries 50 --configs e5:hadamard --out-dir experiments/results/experiment6b_smoke
+    uv run --extra experiments python experiments/python_reference/experiment6b_soft_exit.py --corpus-size 1000 --queries 50 --configs e5:hadamard --out-dir experiments/results/python_reference/experiment6b_smoke
 """
 
 from __future__ import annotations
@@ -53,18 +54,18 @@ from phase2b_e5_opq import prefix_l1_distance
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Soft overlap early-exit experiment.")
+    parser = argparse.ArgumentParser(description="Soft-overlap early-exit experiment for the Oracle Gap analysis.")
     parser.add_argument("--corpus-size", type=int, default=25_000)
     parser.add_argument("--queries", type=int, default=500)
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--codebook-sample", type=int, default=300_000)
-    parser.add_argument("--out-dir", default="experiments/results/experiment6_soft_exit")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference/experiment6_soft_exit")
     parser.add_argument("--glove-dataset", default="olanokhin/glove-6b-200d-vectors")
     parser.add_argument("--glove-column", default="vector")
-    parser.add_argument("--glove-cache", default="experiments/results/experiment6_glove_vectors.npy")
-    parser.add_argument("--bge-cache", default="experiments/results/phase2a_bge_vectors.npy")
-    parser.add_argument("--e5-cache", default="experiments/results/phase2b_e5_vectors.npy")
+    parser.add_argument("--glove-cache", default="experiments/results/python_reference/experiment6_glove_vectors.npy")
+    parser.add_argument("--bge-cache", default="experiments/results/python_reference/phase2a_bge_vectors.npy")
+    parser.add_argument("--e5-cache", default="experiments/results/python_reference/phase2b_e5_vectors.npy")
     parser.add_argument(
         "--configs",
         default="glove:hadamard,bge:hadamard,e5:hadamard,bge:pca,e5:pca",

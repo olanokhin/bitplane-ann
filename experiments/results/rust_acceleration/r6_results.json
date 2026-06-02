@@ -1,0 +1,888 @@
+{
+  "created_at_utc": "2026-06-02T19:48:24.268212+00:00",
+  "elapsed_sec": 418.0107070829836,
+  "command": "uv run python experiments/r6_beam_rerank_pipeline.py --datasets sift,bge,gist --depths 4,6,8 --repeats 5 --query-batch-size 50",
+  "config": {
+    "datasets": "sift,bge,gist",
+    "out_dir": "experiments/results/turbovec/r6_beam_rerank_pipeline",
+    "corpus_size": 1000000,
+    "queries": 500,
+    "k": 10,
+    "depths": [
+      4,
+      6,
+      8
+    ],
+    "repeats": 5,
+    "query_batch_size": 50,
+    "rerank_chunk_size": 65536,
+    "sift_data_dir": "experiments/data/sift1m",
+    "gist_data_dir": "experiments/data/gist1m",
+    "bge_vectors": "experiments/data/bge_1m/bge_small_en_v1_5_vectors.npy",
+    "bge_meta": "experiments/data/bge_1m/bge_small_en_v1_5_vectors_meta.json",
+    "skip_download": false,
+    "no_report_update": false
+  },
+  "datasets": {
+    "sift1m": {
+      "result": {
+        "dataset": "sift1m",
+        "source": {
+          "source": "local-cache",
+          "base_path": "experiments/data/sift1m/sift/sift_base.fvecs",
+          "query_path": "experiments/data/sift1m/sift/sift_query.fvecs",
+          "groundtruth_path": "experiments/data/sift1m/sift/sift_groundtruth.ivecs",
+          "normalization": "l2_normalize copy",
+          "metric": "normalized cosine/IP"
+        },
+        "N": 1000000,
+        "NQ": 500,
+        "dim": 128,
+        "k": 10,
+        "depths": {
+          "4": {
+            "dataset": "sift1m",
+            "depth": 4,
+            "beam_width": 62500,
+            "beam_pct_of_N": 6.25,
+            "recall_at_10_pct": 99.92000000000002,
+            "scan_ms_per_query": 4.134658413997386,
+            "rerank_ms_per_query": 8.658312752027996,
+            "total_ms_per_query": 12.846721078036353,
+            "scan_median_sec": 2.067329206998693,
+            "rerank_median_sec": 4.329156376013998,
+            "total_median_sec": 6.4233605390181765,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          },
+          "6": {
+            "dataset": "sift1m",
+            "depth": 6,
+            "beam_width": 15625,
+            "beam_pct_of_N": 1.5625,
+            "recall_at_10_pct": 99.92000000000002,
+            "scan_ms_per_query": 2.27701799798524,
+            "rerank_ms_per_query": 3.1005356638343073,
+            "total_ms_per_query": 5.431764073960949,
+            "scan_median_sec": 1.13850899899262,
+            "rerank_median_sec": 1.5502678319171537,
+            "total_median_sec": 2.7158820369804744,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          },
+          "8": {
+            "dataset": "sift1m",
+            "depth": 8,
+            "beam_width": 3906,
+            "beam_pct_of_N": 0.3906,
+            "recall_at_10_pct": 99.94000000000001,
+            "scan_ms_per_query": 1.7069030800485052,
+            "rerank_ms_per_query": 1.1537895838846453,
+            "total_ms_per_query": 2.866517164220568,
+            "scan_median_sec": 0.8534515400242526,
+            "rerank_median_sec": 0.5768947919423226,
+            "total_median_sec": 1.433258582110284,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          }
+        },
+        "hnsw_best_from_r4": {
+          "beam_pct_of_N": "",
+          "beam_width": "",
+          "bytes_per_vector": "512",
+          "bytes_per_vector_label": "float32 vector plus HNSW graph overhead",
+          "config": "M=32,efConstruction=200,efSearch=256",
+          "dataset": "sift1m",
+          "family": "hnsw",
+          "k": "10",
+          "latency_label": "",
+          "max_ms_per_query": "0.1537269179825671",
+          "max_sec": "0.07686345899128355",
+          "median_ms_per_query": 0.15363441800582223,
+          "median_sec": "0.07681720900291111",
+          "min_ms_per_query": "0.15342116600368172",
+          "min_sec": "0.07671058300184086",
+          "parameter": "efSearch",
+          "parameter_value": "256",
+          "recall_at_10_pct": 99.76,
+          "sample_queries": "",
+          "source_results": ""
+        },
+        "storage": {
+          "bitplane_8bit_codes_bytes_per_vector": 128,
+          "faiss_flat_float32_bytes_per_vector": 512,
+          "hnsw_bytes_per_vector_label": "float32 vector plus HNSW graph overhead"
+        },
+        "elapsed_sec": 58.206635750015266
+      },
+      "latency_rows": [
+        {
+          "dataset": "sift1m",
+          "stage": "load",
+          "min_sec": 0.22766854200745001,
+          "median_sec": 0.22766854200745001,
+          "max_sec": 0.22766854200745001
+        },
+        {
+          "dataset": "sift1m",
+          "stage": "8bit_add",
+          "min_sec": 1.1187628329789732,
+          "median_sec": 1.1187628329789732,
+          "max_sec": 1.1187628329789732
+        },
+        {
+          "dataset": "sift1m",
+          "stage": "8bit_prepare",
+          "min_sec": 0.7385215829999652,
+          "median_sec": 0.7385215829999652,
+          "max_sec": 0.7385215829999652
+        },
+        {
+          "dataset": "sift1m",
+          "stage": "faiss_indexflatip_add",
+          "min_sec": 0.06031183400773443,
+          "median_sec": 0.06031183400773443,
+          "max_sec": 0.06031183400773443
+        },
+        {
+          "dataset": "sift1m",
+          "stage": "faiss_indexflatip_ground_truth",
+          "min_sec": 2.946445332985604,
+          "median_sec": 2.946445332985604,
+          "max_sec": 2.946445332985604,
+          "median_ms_per_query": 5.892890665971208
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "scan",
+          "min_sec": 2.039281500998186,
+          "median_sec": 2.067329206998693,
+          "max_sec": 2.1499176669458393,
+          "median_ms_per_query": 4.134658413997386
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "rerank",
+          "min_sec": 4.2781578750000335,
+          "median_sec": 4.329156376013998,
+          "max_sec": 4.450764417066239,
+          "median_ms_per_query": 8.658312752027996
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "total",
+          "min_sec": 6.340196376026142,
+          "median_sec": 6.4233605390181765,
+          "max_sec": 6.519101917132502,
+          "median_ms_per_query": 12.846721078036353
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "scan",
+          "min_sec": 1.0717426269256976,
+          "median_sec": 1.13850899899262,
+          "max_sec": 1.1720751639804803,
+          "median_ms_per_query": 2.27701799798524
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "rerank",
+          "min_sec": 1.5204487059672829,
+          "median_sec": 1.5502678319171537,
+          "max_sec": 1.8659799150482286,
+          "median_ms_per_query": 3.1005356638343073
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "total",
+          "min_sec": 2.5921913328929804,
+          "median_sec": 2.7158820369804744,
+          "max_sec": 3.014986082125688,
+          "median_ms_per_query": 5.431764073960949
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "scan",
+          "min_sec": 0.7856216650106944,
+          "median_sec": 0.8534515400242526,
+          "max_sec": 1.031002207979327,
+          "median_ms_per_query": 1.7069030800485052
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "rerank",
+          "min_sec": 0.5119013760413509,
+          "median_sec": 0.5768947919423226,
+          "max_sec": 0.6308497510326561,
+          "median_ms_per_query": 1.1537895838846453
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "total",
+          "min_sec": 1.2975230410520453,
+          "median_sec": 1.433258582110284,
+          "max_sec": 1.6618519590119831,
+          "median_ms_per_query": 2.866517164220568
+        }
+      ],
+      "recall_rows": [
+        {
+          "dataset": "sift1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "beam_pct_of_N": 6.25,
+          "recall_at_10_pct": 99.92000000000002,
+          "k": 10
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "beam_pct_of_N": 1.5625,
+          "recall_at_10_pct": 99.92000000000002,
+          "k": 10
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "beam_pct_of_N": 0.3906,
+          "recall_at_10_pct": 99.94000000000001,
+          "k": 10
+        }
+      ],
+      "pareto_rows": [
+        {
+          "dataset": "sift1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "recall_at_10_pct": 99.92000000000002,
+          "total_ms_per_query": 12.846721078036353,
+          "scan_ms_per_query": 4.134658413997386,
+          "rerank_ms_per_query": 8.658312752027996
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "recall_at_10_pct": 99.92000000000002,
+          "total_ms_per_query": 5.431764073960949,
+          "scan_ms_per_query": 2.27701799798524,
+          "rerank_ms_per_query": 3.1005356638343073
+        },
+        {
+          "dataset": "sift1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "recall_at_10_pct": 99.94000000000001,
+          "total_ms_per_query": 2.866517164220568,
+          "scan_ms_per_query": 1.7069030800485052,
+          "rerank_ms_per_query": 1.1537895838846453
+        }
+      ]
+    },
+    "bge_msmarco_1m": {
+      "result": {
+        "dataset": "bge_msmarco_1m",
+        "source": {
+          "vectors_path": "experiments/data/bge_1m/bge_small_en_v1_5_vectors.npy",
+          "embedding_meta": {
+            "created_at_utc": "2026-05-27T04:26:42.596117+00:00",
+            "command": "uv run python experiments/r3_bge_1m_embed.py --backend transformers --device mps --batch-size 256",
+            "source": "microsoft/ms_marco v2.1 train flattened passages.passage_text",
+            "model": "BAAI/bge-small-en-v1.5",
+            "backend": "transformers",
+            "model_dir": "experiments/data/bge_1m/model_cache/BAAI__bge-small-en-v1.5",
+            "msmarco_dir": "experiments/data/bge_1m/msmarco/v2.1",
+            "output": "experiments/data/bge_1m/bge_small_en_v1_5_vectors.npy",
+            "shape": [
+              1000500,
+              384
+            ],
+            "dtype": "float32",
+            "normalized": true,
+            "written": 1000500,
+            "split": {
+              "corpus": [
+                0,
+                1000000
+              ],
+              "queries": [
+                1000000,
+                1000500
+              ]
+            },
+            "selection": "first non-empty flattened passage_text values from train shards in filename order",
+            "elapsed_sec_current_run": 4670.283370083991
+          },
+          "normalization": "pre-normalized embeddings",
+          "metric": "normalized cosine/IP"
+        },
+        "N": 1000000,
+        "NQ": 500,
+        "dim": 384,
+        "k": 10,
+        "depths": {
+          "4": {
+            "dataset": "bge_msmarco_1m",
+            "depth": 4,
+            "beam_width": 62500,
+            "beam_pct_of_N": 6.25,
+            "recall_at_10_pct": 99.75999999999999,
+            "scan_ms_per_query": 8.10398583393544,
+            "rerank_ms_per_query": 10.583594839961734,
+            "total_ms_per_query": 18.607487913861405,
+            "scan_median_sec": 4.05199291696772,
+            "rerank_median_sec": 5.291797419980867,
+            "total_median_sec": 9.303743956930703,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          },
+          "6": {
+            "dataset": "bge_msmarco_1m",
+            "depth": 6,
+            "beam_width": 15625,
+            "beam_pct_of_N": 1.5625,
+            "recall_at_10_pct": 99.8,
+            "scan_ms_per_query": 5.620917498017661,
+            "rerank_ms_per_query": 3.6675865020952187,
+            "total_ms_per_query": 9.338090500154067,
+            "scan_median_sec": 2.8104587490088306,
+            "rerank_median_sec": 1.8337932510476094,
+            "total_median_sec": 4.669045250077033,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          },
+          "8": {
+            "dataset": "bge_msmarco_1m",
+            "depth": 8,
+            "beam_width": 3906,
+            "beam_pct_of_N": 0.3906,
+            "recall_at_10_pct": 99.8,
+            "scan_ms_per_query": 4.511786417861003,
+            "rerank_ms_per_query": 1.0867532519623637,
+            "total_ms_per_query": 5.598539669823367,
+            "scan_median_sec": 2.2558932089305017,
+            "rerank_median_sec": 0.5433766259811819,
+            "total_median_sec": 2.7992698349116836,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          }
+        },
+        "hnsw_best_from_r4": {
+          "beam_pct_of_N": "",
+          "beam_width": "",
+          "bytes_per_vector": "1536",
+          "bytes_per_vector_label": "float32 vector plus HNSW graph overhead",
+          "config": "M=32,efConstruction=200,efSearch=256",
+          "dataset": "bge_msmarco_1m",
+          "family": "hnsw",
+          "k": "10",
+          "latency_label": "",
+          "max_ms_per_query": "0.2799717499874532",
+          "max_sec": "0.1399858749937266",
+          "median_ms_per_query": 0.27742183400550857,
+          "median_sec": "0.13871091700275429",
+          "min_ms_per_query": "0.2761269159964286",
+          "min_sec": "0.1380634579982143",
+          "parameter": "efSearch",
+          "parameter_value": "256",
+          "recall_at_10_pct": 99.64,
+          "sample_queries": "",
+          "source_results": ""
+        },
+        "storage": {
+          "bitplane_8bit_codes_bytes_per_vector": 384,
+          "faiss_flat_float32_bytes_per_vector": 1536,
+          "hnsw_bytes_per_vector_label": "float32 vector plus HNSW graph overhead"
+        },
+        "elapsed_sec": 96.43818791699596
+      },
+      "latency_rows": [
+        {
+          "dataset": "bge_msmarco_1m",
+          "stage": "load",
+          "min_sec": 0.011301000020466745,
+          "median_sec": 0.011301000020466745,
+          "max_sec": 0.011301000020466745
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "stage": "8bit_add",
+          "min_sec": 6.239927124988753,
+          "median_sec": 6.239927124988753,
+          "max_sec": 6.239927124988753
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "stage": "8bit_prepare",
+          "min_sec": 2.2973383750068024,
+          "median_sec": 2.2973383750068024,
+          "max_sec": 2.2973383750068024
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "stage": "faiss_indexflatip_add",
+          "min_sec": 1.482358374982141,
+          "median_sec": 1.482358374982141,
+          "max_sec": 1.482358374982141
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "stage": "faiss_indexflatip_ground_truth",
+          "min_sec": 0.545752416976029,
+          "median_sec": 0.545752416976029,
+          "max_sec": 0.545752416976029,
+          "median_ms_per_query": 1.091504833952058
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "scan",
+          "min_sec": 3.876213539944729,
+          "median_sec": 4.05199291696772,
+          "max_sec": 4.247574792068917,
+          "median_ms_per_query": 8.10398583393544
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "rerank",
+          "min_sec": 5.2146685820189305,
+          "median_sec": 5.291797419980867,
+          "max_sec": 6.542666917986935,
+          "median_ms_per_query": 10.583594839961734
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "total",
+          "min_sec": 9.09088212196366,
+          "median_sec": 9.303743956930703,
+          "max_sec": 10.594659834954655,
+          "median_ms_per_query": 18.607487913861405
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "scan",
+          "min_sec": 2.72075466698152,
+          "median_sec": 2.8104587490088306,
+          "max_sec": 3.1049202090362087,
+          "median_ms_per_query": 5.620917498017661
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "rerank",
+          "min_sec": 1.7861495830584317,
+          "median_sec": 1.8337932510476094,
+          "max_sec": 2.3753897070128005,
+          "median_ms_per_query": 3.6675865020952187
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "total",
+          "min_sec": 4.5545479180291295,
+          "median_sec": 4.669045250077033,
+          "max_sec": 5.480309916049009,
+          "median_ms_per_query": 9.338090500154067
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "scan",
+          "min_sec": 2.177260500000557,
+          "median_sec": 2.2558932089305017,
+          "max_sec": 2.2833675410365686,
+          "median_ms_per_query": 4.511786417861003
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "rerank",
+          "min_sec": 0.5390941670048051,
+          "median_sec": 0.5433766259811819,
+          "max_sec": 0.581935624970356,
+          "median_ms_per_query": 1.0867532519623637
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "total",
+          "min_sec": 2.7188780829892494,
+          "median_sec": 2.7992698349116836,
+          "max_sec": 2.8653031660069246,
+          "median_ms_per_query": 5.598539669823367
+        }
+      ],
+      "recall_rows": [
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "beam_pct_of_N": 6.25,
+          "recall_at_10_pct": 99.75999999999999,
+          "k": 10
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "beam_pct_of_N": 1.5625,
+          "recall_at_10_pct": 99.8,
+          "k": 10
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "beam_pct_of_N": 0.3906,
+          "recall_at_10_pct": 99.8,
+          "k": 10
+        }
+      ],
+      "pareto_rows": [
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "recall_at_10_pct": 99.75999999999999,
+          "total_ms_per_query": 18.607487913861405,
+          "scan_ms_per_query": 8.10398583393544,
+          "rerank_ms_per_query": 10.583594839961734
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "recall_at_10_pct": 99.8,
+          "total_ms_per_query": 9.338090500154067,
+          "scan_ms_per_query": 5.620917498017661,
+          "rerank_ms_per_query": 3.6675865020952187
+        },
+        {
+          "dataset": "bge_msmarco_1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "recall_at_10_pct": 99.8,
+          "total_ms_per_query": 5.598539669823367,
+          "scan_ms_per_query": 4.511786417861003,
+          "rerank_ms_per_query": 1.0867532519623637
+        }
+      ]
+    },
+    "gist1m": {
+      "result": {
+        "dataset": "gist1m",
+        "source": {
+          "source": "local-cache",
+          "base_path": "experiments/data/gist1m/gist/gist_base.fvecs",
+          "query_path": "experiments/data/gist1m/gist/gist_query.fvecs",
+          "groundtruth_path": "experiments/data/gist1m/gist/gist_groundtruth.ivecs",
+          "normalization": "l2_normalize in place",
+          "metric": "normalized cosine/IP"
+        },
+        "N": 1000000,
+        "NQ": 500,
+        "dim": 960,
+        "k": 10,
+        "depths": {
+          "4": {
+            "dataset": "gist1m",
+            "depth": 4,
+            "beam_width": 62500,
+            "beam_pct_of_N": 6.25,
+            "recall_at_10_pct": 99.83999999999999,
+            "scan_ms_per_query": 16.74627799796872,
+            "rerank_ms_per_query": 15.31933307996951,
+            "total_ms_per_query": 32.15057300409535,
+            "scan_median_sec": 8.37313899898436,
+            "rerank_median_sec": 7.659666539984755,
+            "total_median_sec": 16.075286502047675,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          },
+          "6": {
+            "dataset": "gist1m",
+            "depth": 6,
+            "beam_width": 15625,
+            "beam_pct_of_N": 1.5625,
+            "recall_at_10_pct": 99.88,
+            "scan_ms_per_query": 15.574427919869777,
+            "rerank_ms_per_query": 7.027814420056529,
+            "total_ms_per_query": 22.602242339926306,
+            "scan_median_sec": 7.787213959934888,
+            "rerank_median_sec": 3.5139072100282647,
+            "total_median_sec": 11.301121169963153,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          },
+          "8": {
+            "dataset": "gist1m",
+            "depth": 8,
+            "beam_width": 3906,
+            "beam_pct_of_N": 0.3906,
+            "recall_at_10_pct": 99.83999999999999,
+            "scan_ms_per_query": 12.373864749853965,
+            "rerank_ms_per_query": 2.8037603318225592,
+            "total_ms_per_query": 15.103735497687012,
+            "scan_median_sec": 6.1869323749269824,
+            "rerank_median_sec": 1.4018801659112796,
+            "total_median_sec": 7.551867748843506,
+            "repeats": 5,
+            "query_batch_size": 50,
+            "rerank_chunk_size": 65536
+          }
+        },
+        "hnsw_best_from_r4": {
+          "beam_pct_of_N": "",
+          "beam_width": "",
+          "bytes_per_vector": "3840",
+          "bytes_per_vector_label": "float32 vector plus HNSW graph overhead",
+          "config": "M=32,efConstruction=200,efSearch=256",
+          "dataset": "gist1m",
+          "family": "hnsw",
+          "k": "10",
+          "latency_label": "",
+          "max_ms_per_query": "0.9906630839977879",
+          "max_sec": "0.49533154199889395",
+          "median_ms_per_query": 0.9798270000028424,
+          "median_sec": "0.4899135000014212",
+          "min_ms_per_query": "0.9791706660180353",
+          "min_sec": "0.48958533300901763",
+          "parameter": "efSearch",
+          "parameter_value": "256",
+          "recall_at_10_pct": 97.0,
+          "sample_queries": "",
+          "source_results": ""
+        },
+        "storage": {
+          "bitplane_8bit_codes_bytes_per_vector": 960,
+          "faiss_flat_float32_bytes_per_vector": 3840,
+          "hnsw_bytes_per_vector_label": "float32 vector plus HNSW graph overhead"
+        },
+        "elapsed_sec": 263.2788567499956
+      },
+      "latency_rows": [
+        {
+          "dataset": "gist1m",
+          "stage": "load",
+          "min_sec": 12.708052000001771,
+          "median_sec": 12.708052000001771,
+          "max_sec": 12.708052000001771
+        },
+        {
+          "dataset": "gist1m",
+          "stage": "8bit_add",
+          "min_sec": 17.68351704199449,
+          "median_sec": 17.68351704199449,
+          "max_sec": 17.68351704199449
+        },
+        {
+          "dataset": "gist1m",
+          "stage": "8bit_prepare",
+          "min_sec": 6.967824666004162,
+          "median_sec": 6.967824666004162,
+          "max_sec": 6.967824666004162
+        },
+        {
+          "dataset": "gist1m",
+          "stage": "faiss_indexflatip_add",
+          "min_sec": 12.04049062501872,
+          "median_sec": 12.04049062501872,
+          "max_sec": 12.04049062501872
+        },
+        {
+          "dataset": "gist1m",
+          "stage": "faiss_indexflatip_ground_truth",
+          "min_sec": 1.2189462079841178,
+          "median_sec": 1.2189462079841178,
+          "max_sec": 1.2189462079841178,
+          "median_ms_per_query": 2.4378924159682356
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "scan",
+          "min_sec": 8.006828458077507,
+          "median_sec": 8.37313899898436,
+          "max_sec": 12.180834832019173,
+          "median_ms_per_query": 16.74627799796872
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "rerank",
+          "min_sec": 7.612518126057694,
+          "median_sec": 7.659666539984755,
+          "max_sec": 25.12134741403861,
+          "median_ms_per_query": 15.31933307996951
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "stage": "total",
+          "min_sec": 16.00149795602192,
+          "median_sec": 16.075286502047675,
+          "max_sec": 37.30218224605778,
+          "median_ms_per_query": 32.15057300409535
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "scan",
+          "min_sec": 7.223557083052583,
+          "median_sec": 7.787213959934888,
+          "max_sec": 7.840947875025449,
+          "median_ms_per_query": 15.574427919869777
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "rerank",
+          "min_sec": 3.460404541983735,
+          "median_sec": 3.5139072100282647,
+          "max_sec": 9.929800085024908,
+          "median_ms_per_query": 7.027814420056529
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "stage": "total",
+          "min_sec": 10.763013457064517,
+          "median_sec": 11.301121169963153,
+          "max_sec": 17.770747960050358,
+          "median_ms_per_query": 22.602242339926306
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "scan",
+          "min_sec": 6.134663081989856,
+          "median_sec": 6.1869323749269824,
+          "max_sec": 7.4053045810433105,
+          "median_ms_per_query": 12.373864749853965
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "rerank",
+          "min_sec": 1.3649353739165235,
+          "median_sec": 1.4018801659112796,
+          "max_sec": 4.906755541014718,
+          "median_ms_per_query": 2.8037603318225592
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "stage": "total",
+          "min_sec": 7.5050810819957405,
+          "median_sec": 7.551867748843506,
+          "max_sec": 12.312060122058028,
+          "median_ms_per_query": 15.103735497687012
+        }
+      ],
+      "recall_rows": [
+        {
+          "dataset": "gist1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "beam_pct_of_N": 6.25,
+          "recall_at_10_pct": 99.83999999999999,
+          "k": 10
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "beam_pct_of_N": 1.5625,
+          "recall_at_10_pct": 99.88,
+          "k": 10
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "beam_pct_of_N": 0.3906,
+          "recall_at_10_pct": 99.83999999999999,
+          "k": 10
+        }
+      ],
+      "pareto_rows": [
+        {
+          "dataset": "gist1m",
+          "depth": 4,
+          "beam_width": 62500,
+          "recall_at_10_pct": 99.83999999999999,
+          "total_ms_per_query": 32.15057300409535,
+          "scan_ms_per_query": 16.74627799796872,
+          "rerank_ms_per_query": 15.31933307996951
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 6,
+          "beam_width": 15625,
+          "recall_at_10_pct": 99.88,
+          "total_ms_per_query": 22.602242339926306,
+          "scan_ms_per_query": 15.574427919869777,
+          "rerank_ms_per_query": 7.027814420056529
+        },
+        {
+          "dataset": "gist1m",
+          "depth": 8,
+          "beam_width": 3906,
+          "recall_at_10_pct": 99.83999999999999,
+          "total_ms_per_query": 15.103735497687012,
+          "scan_ms_per_query": 12.373864749853965,
+          "rerank_ms_per_query": 2.8037603318225592
+        }
+      ]
+    }
+  }
+}

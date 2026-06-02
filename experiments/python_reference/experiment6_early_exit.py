@@ -3,6 +3,9 @@ Experiment 6: Query-Adaptive Early Exit Distribution
 ====================================================
 
 Measures how many prefix bits each query needs before its top-K stabilizes.
+Together with Experiment 6B, this supports the paper's Oracle Gap finding:
+optimal oracle exits occur near 1.00-1.07 bits, while practical stopping rules
+need substantially more bits.
 
 Datasets / rotations:
     - GloVe: Hadamard
@@ -15,7 +18,7 @@ Outputs:
     - histogram + CDF comparison figure
 
 Default:
-    python3 experiments/experiment6_early_exit.py
+    uv run --extra experiments python experiments/python_reference/experiment6_early_exit.py
 """
 
 from __future__ import annotations
@@ -63,19 +66,19 @@ ROTATION_ORDER = [
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Query-adaptive early-exit distribution experiment.")
+    parser = argparse.ArgumentParser(description="Query-adaptive early-exit experiment for the Oracle Gap analysis.")
     parser.add_argument("--corpus-size", type=int, default=25_000)
     parser.add_argument("--queries", type=int, default=500)
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--codebook-sample", type=int, default=300_000)
     parser.add_argument("--stability-window", type=int, default=1)
-    parser.add_argument("--out-dir", default="experiments/results/experiment6_early_exit")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference/experiment6_early_exit")
     parser.add_argument("--glove-dataset", default="olanokhin/glove-6b-200d-vectors")
     parser.add_argument("--glove-column", default="vector")
-    parser.add_argument("--glove-cache", default="experiments/results/experiment6_glove_vectors.npy")
-    parser.add_argument("--bge-cache", default="experiments/results/phase2a_bge_vectors.npy")
-    parser.add_argument("--e5-cache", default="experiments/results/phase2b_e5_vectors.npy")
+    parser.add_argument("--glove-cache", default="experiments/results/python_reference/experiment6_glove_vectors.npy")
+    parser.add_argument("--bge-cache", default="experiments/results/python_reference/phase2a_bge_vectors.npy")
+    parser.add_argument("--e5-cache", default="experiments/results/python_reference/phase2b_e5_vectors.npy")
     parser.add_argument(
         "--configs",
         default="glove:hadamard,bge:hadamard,e5:hadamard,bge:pca,e5:pca",

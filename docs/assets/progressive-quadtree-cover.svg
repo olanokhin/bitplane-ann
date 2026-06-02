@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 576" role="img" aria-labelledby="title desc">
+  <title id="title">Progressive prefix pruning cover</title>
+  <desc id="desc">A decorative cover image with recursive nested quadtree squares.</desc>
+  <defs>
+    <style>
+      .bg{fill:#fffaf3}.grid{stroke:#e3d8cb;stroke-width:1.2}.ink{fill:#111820}.muted{fill:#5f6c78}.panel{fill:#fff7ed;stroke:#d6c8ba;stroke-width:1.5}.split{stroke:#d5c7b8;stroke-width:1.15}.splitSoft{stroke:#d5c7b8;stroke-width:.8;opacity:.7}.cell{stroke-width:3.2}.c1{fill:#2f80ed;fill-opacity:.1;stroke:#2f80ed}.c2{fill:#27a36b;fill-opacity:.11;stroke:#27a36b}.c3{fill:#9b5de5;fill-opacity:.13;stroke:#9b5de5}.c4{fill:#f2994a;fill-opacity:.14;stroke:#f2994a}.c5{fill:#d45b4c;fill-opacity:.15;stroke:#d45b4c}.c6{fill:#00a8a8;fill-opacity:.14;stroke:#00a8a8}.c7{fill:#111820;fill-opacity:.09;stroke:#111820}.c8{fill:#d45b4c;fill-opacity:.28;stroke:#d45b4c}.h1{font:800 84px Inter,Arial,sans-serif;letter-spacing:0;fill:#111820}.h2{font:650 32px Inter,Arial,sans-serif;letter-spacing:0;fill:#26323d}.body{font:500 24px Inter,Arial,sans-serif;letter-spacing:0;fill:#596672}.mono{font:700 20px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:0;fill:#111820}.tag{fill:#111820}.tagText{font:800 17px Inter,Arial,sans-serif;letter-spacing:0;fill:#fffaf3}
+    </style>
+    <filter id="shadow" x="-18%" y="-18%" width="136%" height="136%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#1d1710" flood-opacity=".15"/>
+    </filter>
+  </defs>
+
+  <rect class="bg" width="1600" height="576"/>
+  <path class="grid" d="M0 512H1600M0 416H1600M0 320H1600M0 224H1600M0 128H1600M200 0V576M400 0V576M600 0V576M800 0V576M1000 0V576M1200 0V576M1400 0V576" opacity=".42"/>
+
+  <g transform="translate(104 94)">
+    <rect class="tag" x="0" y="0" width="184" height="34" rx="7"/>
+    <text class="tagText" x="92" y="23" text-anchor="middle">MSB-FIRST ANN</text>
+    <text class="h1" x="0" y="126">bitplane-ann</text>
+    <text class="h2" x="4" y="180">progressive prefix pruning</text>
+    <text class="body" x="4" y="238">Read cheap prefix bits first.</text>
+    <text class="body" x="4" y="276">Keep a beam. Refine only survivors.</text>
+    <text class="mono" x="4" y="348">uint8 codes -> prefix-L1 -> beam -> rerank</text>
+  </g>
+
+  <g transform="translate(820 52)" filter="url(#shadow)">
+    <rect class="panel" x="0" y="0" width="580" height="472" rx="20"/>
+
+    <g transform="translate(90 36)">
+      <rect x="0" y="0" width="400" height="400" fill="#fffaf3" stroke="#b9aa98" stroke-width="2.2"/>
+      <path class="split" d="M200 0V400M0 200H400"/>
+      <rect class="cell c1" x="200" y="200" width="200" height="200"/>
+      <path class="split" d="M300 200V400M200 300H400"/>
+      <rect class="cell c2" x="200" y="300" width="100" height="100"/>
+      <path class="split" d="M250 300V400M200 350H300"/>
+      <rect class="cell c3" x="200" y="300" width="50" height="50"/>
+      <path class="split" d="M225 300V350M200 325H250"/>
+      <rect class="cell c4" x="225" y="300" width="25" height="25"/>
+      <path class="splitSoft" d="M237.5 300V325M225 312.5H250"/>
+      <rect class="cell c5" x="237.5" y="312.5" width="12.5" height="12.5"/>
+      <path class="splitSoft" d="M243.75 312.5V325M237.5 318.75H250"/>
+      <rect class="cell c6" x="237.5" y="318.75" width="6.25" height="6.25"/>
+      <path class="splitSoft" d="M240.625 318.75V325M237.5 321.875H243.75"/>
+      <rect class="cell c7" x="237.5" y="318.75" width="3.125" height="3.125"/>
+      <path class="splitSoft" d="M239.0625 318.75V321.875M237.5 320.3125H240.625"/>
+      <rect class="cell c8" x="239.0625" y="318.75" width="1.5625" height="1.5625"/>
+
+    </g>
+  </g>
+</svg>

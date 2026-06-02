@@ -1,0 +1,24 @@
+[project]
+name = "bitplane-ann-artifact"
+version = "0.1.0"
+description = "Research artifact for Bitplane-ANN progressive vector search experiments."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+experiments = [
+  "datasets>=2.19",
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "scipy>=1.11",
+  "sentence-transformers>=2.7",
+]
+faiss = [
+  "faiss-cpu>=1.8",
+]
+
+[tool.uv]
+package = false

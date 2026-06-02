@@ -3,13 +3,15 @@ Phase 2A: Anisotropic Embedding Stress Test
 ===========================================
 
 Runs the progressive bit-plane validation on BGE-small-en-v1.5 embeddings and
-compares rotations: none, random orthogonal, PCA, and Hadamard.
+compares rotations: none, random orthogonal, PCA, and Hadamard. These results
+support the paper's claim that reconstruction-oriented PCA can lose early rank
+separation while Hadamard preserves Resolution Capacity.
 
 Default:
-    python3 experiments/phase2a_bge_bitplanes.py
+    uv run --extra experiments python experiments/python_reference/phase2a_bge_bitplanes.py
 
 Smoke:
-    python3 experiments/phase2a_bge_bitplanes.py --corpus-size 1000 --queries 50 --sample-queries 5 --prune-queries 10
+    uv run --extra experiments python experiments/python_reference/phase2a_bge_bitplanes.py --corpus-size 1000 --queries 50 --sample-queries 5 --prune-queries 10
 
 Notes:
     - Tries to load a precomputed HF dataset first.
@@ -43,7 +45,7 @@ BITS = range(1, 9)
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="BGE stress test for progressive bit-plane search.")
+    parser = argparse.ArgumentParser(description="BGE stress test for Hadamard-vs-PCA Resolution Capacity.")
     parser.add_argument("--precomputed-dataset", default="olanokhin/bge-small-en-vectors")
     parser.add_argument("--precomputed-column", default="embedding")
     parser.add_argument("--split", default="train")
@@ -61,8 +63,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--max-sentence-len", type=int, default=220)
     parser.add_argument("--min-sentence-len", type=int, default=30)
-    parser.add_argument("--out-dir", default="experiments/results")
-    parser.add_argument("--local-cache", default="experiments/results/phase2a_bge_vectors.npy")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference")
+    parser.add_argument("--local-cache", default="experiments/results/python_reference/phase2a_bge_vectors.npy")
     parser.add_argument("--no-live-encode", action="store_true", help="Fail if precomputed BGE vectors are unavailable.")
     return parser.parse_args()
 

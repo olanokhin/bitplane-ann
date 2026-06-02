@@ -1,17 +1,18 @@
 """
-Experiment 7: SAQ/CAQ Direct Comparison
-=======================================
+Experiment 7: Portable CAQ/SAQ-Style Direct-Prefix Baseline
+===========================================================
 
 SAQ/CAQ is the primary related work for progressive bit-prefix distance.
-The public SAQ artifact is C++/CMake and requires AVX512, so this script uses
-a portable CAQ/SAQ-style reimplementation by default and records official-code
-status separately.
+This script is not the official SAQ artifact used in the paper's R5 benchmark.
+It is a portable PCA/uniform-scalar baseline for Python reference experiments.
+The official SAQ C++ artifact results are archived separately under
+experiments/results/official_saq and reported in the paper/Rust report.
 
 Default:
-    python3 experiments/experiment7_saq_comparison.py
+    uv run --extra experiments python experiments/python_reference/experiment7_saq_comparison.py
 
 Smoke:
-    python3 experiments/experiment7_saq_comparison.py --corpus-size 1000 --queries 50 --sample-queries 5 --prune-queries 10 --configs e5
+    uv run --extra experiments python experiments/python_reference/experiment7_saq_comparison.py --corpus-size 1000 --queries 50 --sample-queries 5 --prune-queries 10 --configs e5
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from phase2b_e5_opq import BITS, l2_normalize, pca_rotation_matrix, topk_indices
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Hadamard TQ vs CAQ/SAQ-style reimplementation.")
+    parser = argparse.ArgumentParser(description="Hadamard Lloyd-Max vs portable CAQ/SAQ-style direct-prefix baseline.")
     parser.add_argument("--corpus-size", type=int, default=25_000)
     parser.add_argument("--queries", type=int, default=500)
     parser.add_argument("--sample-queries", type=int, default=100)
@@ -46,11 +47,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--configs", default="bge,e5", help="Comma-separated dataset names: bge,e5")
-    parser.add_argument("--bge-cache", default="experiments/results/phase2a_bge_vectors.npy")
-    parser.add_argument("--e5-cache", default="experiments/results/phase2b_e5_vectors.npy")
-    parser.add_argument("--bge-hadamard-json", default="experiments/results/phase2a_bge_results.json")
-    parser.add_argument("--e5-hadamard-json", default="experiments/results/phase2b_e5_opq_results.json")
-    parser.add_argument("--out-dir", default="experiments/results/experiment7_saq_comparison")
+    parser.add_argument("--bge-cache", default="experiments/results/python_reference/phase2a_bge_vectors.npy")
+    parser.add_argument("--e5-cache", default="experiments/results/python_reference/phase2b_e5_vectors.npy")
+    parser.add_argument("--bge-hadamard-json", default="experiments/results/python_reference/phase2a_bge_results.json")
+    parser.add_argument("--e5-hadamard-json", default="experiments/results/python_reference/phase2b_e5_opq_results.json")
+    parser.add_argument("--out-dir", default="experiments/results/python_reference/experiment7_saq_comparison")
     parser.add_argument("--official-saq-root", default="", help="Optional path to official howarlii/SAQ checkout.")
     return parser.parse_args()
 
@@ -213,7 +214,7 @@ def caq_progressive_distance(q_code: np.ndarray, corpus_codes: np.ndarray, bits_
 def run_caq_reimplementation(corpus: np.ndarray, queries: np.ndarray, dataset: str, args: argparse.Namespace) -> Dict[str, object]:
     n, dim = corpus.shape
     total_bits = dim * 8
-    print(f"\n=== CAQ_reimpl on {dataset}: dim={dim}, total_bits/vector={total_bits} ===")
+    print(f"\n=== portable CAQ/SAQ-style baseline on {dataset}: dim={dim}, total_bits/vector={total_bits} ===")
     rotated_corpus, rotation, eigenvalues = pca_rotation_descending(corpus)
     rotated_queries = (queries @ rotation).astype(np.float32)
     bits_per_dim = variance_bit_allocation(eigenvalues, total_bits)
@@ -269,7 +270,7 @@ def run_caq_reimplementation(corpus: np.ndarray, queries: np.ndarray, dataset: s
     print(f"bit1 rho={spearman[1]['mean']:.4f} | bit8 recall={pruning[8]['topk_retained_pct']:.2f}%")
 
     return {
-        "method": "CAQ_reimpl_equal8",
+        "method": "portable_caq_saq_style_equal8",
         "note": (
             "Portable CAQ/SAQ-style PCA scalar baseline; not official SAQ artifact output. "
             "With the equal dim*8 storage budget, variance bit allocation saturates at 8 bits/dim, "
@@ -326,8 +327,8 @@ def compare_results(dataset: str, hadamard: Dict[str, object], caq: Dict[str, ob
         claim = "caq_stronger_reframe_needed"
     return {
         "dataset": dataset,
-        "method_a": "Hadamard_TQ",
-        "method_b": "CAQ_reimpl_equal8",
+        "method_a": "hadamard_lloyd_max",
+        "method_b": "portable_caq_saq_style_equal8",
         "bit1_delta_rho": bit1_delta,
         "claim_interpretation": claim,
         "rows": rows,
@@ -336,7 +337,7 @@ def compare_results(dataset: str, hadamard: Dict[str, object], caq: Dict[str, ob
 
 def print_comparison_table(comparison: Dict[str, object]) -> None:
     print("\n" + "=" * 78)
-    print(f"COMPARISON: Hadamard TQ vs CAQ_reimpl_equal8 - {comparison['dataset']}")
+    print(f"COMPARISON: Hadamard Lloyd-Max vs portable CAQ/SAQ-style baseline - {comparison['dataset']}")
     print("=" * 78)
     print(f"{'Bits':>5} {'Had rho':>9} {'CAQ rho':>9} {'Delta':>9} {'Had TopK':>10} {'CAQ TopK':>10} {'Flag':>11}")
     print("-" * 78)
@@ -407,7 +408,7 @@ def plot_comparisons(path: Path, comparisons: List[Dict[str, object]]) -> None:
     ax.grid(True, alpha=0.25)
     ax.legend(fontsize=8)
 
-    fig.suptitle("Experiment 7 - Hadamard TQ vs CAQ-style PCA Scalar Baseline", fontsize=13, fontweight="bold")
+    fig.suptitle("Experiment 7 - Hadamard Lloyd-Max vs portable CAQ/SAQ-style baseline", fontsize=13, fontweight="bold")
     fig.tight_layout()
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
