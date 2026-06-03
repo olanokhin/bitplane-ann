@@ -58,7 +58,7 @@ See `../LICENSE-PAPER.md`.
 ```bibtex
 @misc{bitplane-ann2026,
   author       = {Anokhin, Oleksandr},
-  title        = {Bitplane-ANN: Resolution Capacity for Progressive Approximate Nearest-Neighbor Search},
+  title        = {Resolution Capacity: Beyond Reconstruction MSE for Progressive Approximate Nearest-Neighbor Search},
   year         = {2026},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.20517605},
