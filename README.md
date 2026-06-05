@@ -23,6 +23,12 @@ This is the English repo+PDF research artifact for the June 2026 paper. It conta
 
 DOI: `10.5281/zenodo.20517605`
 
+<p align="center">
+  <img src="docs/assets/pca-vs-hadamard-resolution-capacity.jpeg" alt="PCA rotation collapses prefix capacity while Hadamard rotation preserves balanced bins and high recall" width="100%">
+</p>
+
+The core failure mode is visible in the first few bits: PCA concentrates variance, overloads early prefix bins, and wastes Resolution Capacity; Hadamard spreads signal across dimensions, keeping prefix bins balanced enough for high-recall beam filtering.
+
 ## What Is In This Artifact
 
 - `paper/` - canonical LaTeX source, compiled PDF, generated figures, and figure source CSVs.
